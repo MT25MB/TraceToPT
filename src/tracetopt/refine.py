@@ -18,6 +18,7 @@ TRACETOPT_LLM_BASE_URL           e.g. ``http://localhost:11434/v1`` (Ollama)
 TRACETOPT_LLM_API_KEY            optional key for hosted/free-tier APIs
 TRACETOPT_LLM_MODEL              default ``llama3.2``
 TRACETOPT_LLM_TIMEOUT            seconds, default ``20``
+TRACETOPT_LLM_API_KEYS           comma-separated keys, rotated in order
 OPENAI_BASE_URL / OPENAI_API_KEY / OPENAI_MODEL
                                  recognised aliases
 OPENROUTER_API_KEY / OPENROUTER_MODEL
@@ -29,10 +30,11 @@ CEREBRAS_API_KEY / CEREBRAS_MODEL
                                  Cerebras
 ==============================  =========================================
 
-Each provider also accepts ``<PROVIDER>_BASE_URL`` as an override.  If no
-endpoint is configured, or the endpoint is unreachable, invalid, or returns
-unusable JSON, the module falls back to deterministic rules.  Refinement
-therefore cannot break an offline pipeline.
+Each provider also accepts ``<PROVIDER>_BASE_URL`` and ``<PROVIDER>_API_KEYS``
+as overrides.  Keys are tried in round-robin order across calls; a 401, 403,
+or 429 response moves to the next key.  If no endpoint is configured, all keys
+fail, or the response is unusable, the module falls back to deterministic
+rules.  Refinement cannot break an offline pipeline.
 """
 
 from __future__ import annotations
@@ -80,6 +82,15 @@ _ENV_KEYS = {
         "GROQ_API_KEY",
         "CEREBRAS_API_KEY",
     ),
+    "api_key_list": (
+        "TRACETOPT_LLM_API_KEYS",
+        "OPENAI_API_KEYS",
+        "OPENROUTER_API_KEYS",
+        "GEMINI_API_KEYS",
+        "GOOGLE_API_KEYS",
+        "GROQ_API_KEYS",
+        "CEREBRAS_API_KEYS",
+    ),
     "model": (
         "TRACETOPT_LLM_MODEL",
         "OPENAI_MODEL",
@@ -92,13 +103,21 @@ _ENV_KEYS = {
     "timeout": ("TRACETOPT_LLM_TIMEOUT",),
 }
 
-# Provider key -> (OpenAI-compatible base URL, model variable name).
+# Provider key variable -> (base URL, model variable, key-list variable).
 _PROVIDER_PRESETS = {
-    "OPENROUTER_API_KEY": ("https://openrouter.ai/api/v1", "OPENROUTER_MODEL"),
-    "GEMINI_API_KEY": ("https://generativelanguage.googleapis.com/v1beta/openai", "GEMINI_MODEL"),
-    "GOOGLE_API_KEY": ("https://generativelanguage.googleapis.com/v1beta/openai", "GOOGLE_MODEL"),
-    "GROQ_API_KEY": ("https://api.groq.com/openai/v1", "GROQ_MODEL"),
-    "CEREBRAS_API_KEY": ("https://api.cerebras.ai/v1", "CEREBRAS_MODEL"),
+    "OPENROUTER_API_KEY": ("https://openrouter.ai/api/v1", "OPENROUTER_MODEL", "OPENROUTER_API_KEYS"),
+    "GEMINI_API_KEY": (
+        "https://generativelanguage.googleapis.com/v1beta/openai",
+        "GEMINI_MODEL",
+        "GEMINI_API_KEYS",
+    ),
+    "GOOGLE_API_KEY": (
+        "https://generativelanguage.googleapis.com/v1beta/openai",
+        "GOOGLE_MODEL",
+        "GOOGLE_API_KEYS",
+    ),
+    "GROQ_API_KEY": ("https://api.groq.com/openai/v1", "GROQ_MODEL", "GROQ_API_KEYS"),
+    "CEREBRAS_API_KEY": ("https://api.cerebras.ai/v1", "CEREBRAS_MODEL", "CEREBRAS_API_KEYS"),
 }
 
 
@@ -134,6 +153,14 @@ def _first_env(*keys: str) -> str | None:
     return None
 
 
+def _split_keys(raw: str | None) -> list[str]:
+    """Parse a comma-separated key list from an environment variable."""
+
+    if not raw:
+        return []
+    return [part.strip() for part in raw.split(",") if part.strip()]
+
+
 def _parse_json_object(text: str) -> dict[str, Any]:
     """Parse a JSON object from a model response, tolerating code fences."""
 
@@ -165,18 +192,32 @@ class LlmClient:
     model: str = DEFAULT_MODEL
     api_key: str | None = None
     timeout: float = DEFAULT_TIMEOUT
+    api_keys: list[str] = field(default_factory=list)
+    rotation_index: int = 0
+
+    def __post_init__(self) -> None:
+        if not self.api_keys and self.api_key:
+            self.api_keys = [self.api_key]
+        if self.api_keys and not self.api_key:
+            self.api_key = self.api_keys[0]
 
     @property
     def available(self) -> bool:
         return bool(self.base_url.strip())
 
+    def _ordered_keys(self) -> list[str | None]:
+        if not self.api_keys:
+            return [None]
+        start = self.rotation_index % len(self.api_keys)
+        return self.api_keys[start:] + self.api_keys[:start]
+
     @classmethod
     def from_env(cls) -> "LlmClient | None":
         base_url = _first_env(*_ENV_KEYS["base_url"])
         if not base_url:
-            # A provider key is enough to select its OpenAI-compatible URL.
-            for key, (preset_url, _model_key) in _PROVIDER_PRESETS.items():
-                if _first_env(key):
+            # A provider key, or a list of keys, selects its compatible URL.
+            for key, (preset_url, _model_key, keys_env) in _PROVIDER_PRESETS.items():
+                if _first_env(key) or _first_env(keys_env):
                     base_url = preset_url
                     break
         if not base_url:
@@ -186,10 +227,13 @@ class LlmClient:
             timeout = float(timeout_raw) if timeout_raw else DEFAULT_TIMEOUT
         except ValueError:
             timeout = DEFAULT_TIMEOUT
+        keys = _split_keys(_first_env(*_ENV_KEYS["api_key_list"]))
+        api_key = _first_env(*_ENV_KEYS["api_key"])
         return cls(
             base_url=base_url,
             model=_first_env(*_ENV_KEYS["model"]) or DEFAULT_MODEL,
-            api_key=_first_env(*_ENV_KEYS["api_key"]),
+            api_key=api_key or (keys[0] if keys else None),
+            api_keys=keys,
             timeout=max(1.0, timeout),
         )
 
@@ -203,11 +247,11 @@ class LlmClient:
             ],
             "temperature": 0.1,
         }
-        headers = {"Content-Type": "application/json"}
-        if self.api_key:
-            headers["Authorization"] = f"Bearer {self.api_key}"
 
-        def request(with_response_format: bool) -> str:
+        def request(key: str | None, with_response_format: bool) -> str:
+            headers = {"Content-Type": "application/json"}
+            if key:
+                headers["Authorization"] = f"Bearer {key}"
             request_body = dict(body)
             if with_response_format:
                 request_body["response_format"] = {"type": "json_object"}
@@ -225,23 +269,44 @@ class LlmClient:
             except (KeyError, IndexError, TypeError) as exc:
                 raise RefinementError(f"unexpected chat-completions response: {exc}") from exc
 
-        try:
-            content = request(True)
-        except urllib.error.HTTPError as exc:
-            if exc.code not in (400, 404, 422):
-                raise RefinementError(f"LLM endpoint returned HTTP {exc.code}") from exc
-            # Some local servers reject response_format; retry without it.
+        ordered = self._ordered_keys()
+        start = self.rotation_index % len(ordered) if self.api_keys else 0
+        last_status: int | None = None
+
+        for offset, key in enumerate(ordered):
             try:
-                content = request(False)
+                content = request(key, True)
+            except urllib.error.HTTPError as exc:
+                if exc.code in (400, 404, 422):
+                    # Some local servers reject response_format; retry without it.
+                    try:
+                        content = request(key, False)
+                    except urllib.error.HTTPError as retry_exc:
+                        if retry_exc.code in (401, 403, 429):
+                            last_status = retry_exc.code
+                            continue
+                        raise RefinementError(
+                            f"LLM endpoint returned HTTP {retry_exc.code}"
+                        ) from retry_exc
+                    except RefinementError:
+                        raise
+                    except Exception as exc:  # noqa: BLE001
+                        raise RefinementError(f"LLM endpoint unavailable: {exc}") from exc
+                elif exc.code in (401, 403, 429):
+                    last_status = exc.code
+                    continue
+                else:
+                    raise RefinementError(f"LLM endpoint returned HTTP {exc.code}") from exc
             except RefinementError:
                 raise
-            except Exception as exc:  # noqa: BLE001 - any transport error falls back
+            except Exception as exc:  # noqa: BLE001 - offline safety: never propagate
                 raise RefinementError(f"LLM endpoint unavailable: {exc}") from exc
-        except RefinementError:
-            raise
-        except Exception as exc:  # noqa: BLE001 - offline safety: never propagate
-            raise RefinementError(f"LLM endpoint unavailable: {exc}") from exc
-        return _parse_json_object(content)
+
+            if self.api_keys:
+                self.rotation_index = (start + offset + 1) % len(self.api_keys)
+            return _parse_json_object(content)
+
+        raise RefinementError(f"all API keys exhausted (last HTTP {last_status})")
 
 
 def raw_fingerprint(topology: Mapping[str, Any]) -> str:

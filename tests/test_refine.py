@@ -3,6 +3,7 @@ from __future__ import annotations
 import copy
 import io
 import json
+import urllib.error
 
 import pytest
 
@@ -32,24 +33,31 @@ ENV_KEYS = [
     "TRACETOPT_LLM_API_KEY",
     "TRACETOPT_LLM_MODEL",
     "TRACETOPT_LLM_TIMEOUT",
+    "TRACETOPT_LLM_API_KEYS",
     "OPENAI_BASE_URL",
     "OPENAI_API_KEY",
     "OPENAI_MODEL",
+    "OPENAI_API_KEYS",
     "OPENROUTER_BASE_URL",
     "OPENROUTER_API_KEY",
     "OPENROUTER_MODEL",
+    "OPENROUTER_API_KEYS",
     "GEMINI_BASE_URL",
     "GEMINI_API_KEY",
     "GEMINI_MODEL",
+    "GEMINI_API_KEYS",
     "GOOGLE_BASE_URL",
     "GOOGLE_API_KEY",
     "GOOGLE_MODEL",
+    "GOOGLE_API_KEYS",
     "GROQ_BASE_URL",
     "GROQ_API_KEY",
     "GROQ_MODEL",
+    "GROQ_API_KEYS",
     "CEREBRAS_BASE_URL",
     "CEREBRAS_API_KEY",
     "CEREBRAS_MODEL",
+    "CEREBRAS_API_KEYS",
 ]
 
 
@@ -529,4 +537,114 @@ def test_gateway_and_reachability_discrepancies_survive_refinement():
     kinds_after = {item["kind"] for item in after.discrepancies}
     assert {"gateway_missing", "reachability_failed"} <= kinds_before
     assert kinds_after == kinds_before
+    assert after.reachability == before.reachability
+
+
+def test_key_list_from_env_is_parsed_for_rotation(monkeypatch):
+    monkeypatch.setenv("TRACETOPT_LLM_BASE_URL", "http://localhost:11434/v1")
+    monkeypatch.setenv("TRACETOPT_LLM_API_KEYS", "one, two ,,three")
+    client = LlmClient.from_env()
+    assert client is not None
+    assert client.api_keys == ["one", "two", "three"]
+    assert client.api_key == "one"
+
+
+def test_provider_key_list_selects_endpoint(monkeypatch):
+    monkeypatch.setenv("GROQ_API_KEYS", "groq-one,groq-two")
+    monkeypatch.setenv("GROQ_MODEL", "test-model")
+    client = LlmClient.from_env()
+    assert client is not None
+    assert client.base_url == "https://api.groq.com/openai/v1"
+    assert client.api_keys == ["groq-one", "groq-two"]
+    assert client.model == "test-model"
+
+
+def _response(content: str):
+    class Response(io.BytesIO):
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *args):
+            self.close()
+            return False
+
+    return Response(content.encode("utf-8"))
+
+
+def test_key_rotation_retries_rate_limited_key(monkeypatch):
+    seen = []
+
+    def fake_urlopen(request, timeout=None):
+        auth = request.headers.get("Authorization")
+        seen.append(auth)
+        if auth == "Bearer one":
+            raise urllib.error.HTTPError(request.full_url, 429, "rate limit", {}, None)
+        return _response(
+            '{"choices": [{"message": {"content": "{\\"nodes\\": {}}"}}]}'
+        )
+
+    monkeypatch.setattr("tracetopt.refine.urllib.request.urlopen", fake_urlopen)
+    client = LlmClient(
+        base_url="https://example.test/v1", model="m", api_keys=["one", "two"]
+    )
+    result = client.propose({"nodes": []})
+    assert result == {"nodes": {}}
+    assert seen == ["Bearer one", "Bearer two"]
+    assert client.rotation_index == 0  # next call starts back at the first key
+
+
+def test_all_keys_exhausted_falls_back_to_rules(topology, monkeypatch):
+    def fake_urlopen(request, timeout=None):
+        raise urllib.error.HTTPError(request.full_url, 401, "unauthorized", {}, None)
+
+    monkeypatch.setattr("tracetopt.refine.urllib.request.urlopen", fake_urlopen)
+    client = LlmClient(base_url="https://example.test/v1", api_keys=["bad-one", "bad-two"])
+    refined = refine_topology(topology, client=client)
+    meta = refined["refinement_meta"]
+    assert meta["mode"] == "rules-fallback"
+    assert any("all API keys exhausted" in w for w in meta["warnings"])
+    assert validate_topology_schema(refined) == []
+
+
+def test_raw_telemetry_block_is_preserved(topology):
+    graph = json.loads(json.dumps(topology))
+    graph["raw_telemetry"] = {"interfaces": ["eth0"], "routes": ["default"]}
+    refined = refine_topology(graph, llm_enabled=False)
+    assert refined["raw_telemetry"] == graph["raw_telemetry"]
+    assert refined["source"] == graph["source"]
+
+
+def test_gateway_present_but_unreachable_is_reported_after_refinement():
+    graph = _gateway_reachability_graph()
+    graph["nodes"].append(
+        {
+            "id": "node_gw",
+            "label": "gateway",
+            "role": "gateway",
+            "addresses": ["192.0.2.1"],
+            "mac": None,
+            "evidence": ["route:default"],
+            "vendor_hint": {},
+            "confidence": {"score": 0.90, "level": "high", "reasons": []},
+            "pt_mapping": {
+                "device_type": "router",
+                "pt_model": "2911",
+                "interface_hint": "GigabitEthernet0/0",
+                "role": "gateway",
+            },
+        }
+    )
+    refined = refine_topology(graph, llm_enabled=False)
+    runner = FakeRunner(
+        {
+            "ping -c 1 -W 1 192.0.2.1": CommandResult(stdout="0 received", returncode=1),
+            "ping -c 1 -W 1 192.0.2.20": CommandResult(stdout="0 received", returncode=1),
+        }
+    )
+    before = validate_topology(graph, runner=runner, platform_token="linux")
+    after = validate_topology(refined, runner=runner, platform_token="linux")
+    kinds_before = {item["kind"] for item in before.discrepancies}
+    assert kinds_before == {"reachability_failed"}
+    assert "gateway_missing" not in kinds_before
+    assert {item["kind"] for item in after.discrepancies} == kinds_before
     assert after.reachability == before.reachability

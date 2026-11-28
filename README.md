@@ -133,10 +133,18 @@ python -m tracetopt all --out-dir lab_output --refine
 
 Each provider also accepts a `*_BASE_URL` override. `TRACETOPT_*` takes
 precedence over `OPENAI_*`, which takes precedence over provider variables.
-`TRACETOPT_LLM_TIMEOUT` sets the request timeout in seconds. If no endpoint is
-configured, is unreachable, or returns unusable JSON, the tool falls back to
-deterministic rules and records the reason in `refinement_meta.warnings`.
-`--no-llm` forces rules even when an endpoint is configured.
+`TRACETOPT_LLM_TIMEOUT` sets the request timeout in seconds.
+
+For key rotation, set a comma-separated list instead of a single key, for
+example `TRACETOPT_LLM_API_KEYS="key1,key2,key3"` or
+`OPENROUTER_API_KEYS="key1,key2"`. The client uses the keys in round-robin
+order across calls. A 401, 403, or 429 response moves to the next key. If every
+key is exhausted, the tool falls back to deterministic rules.
+
+If no endpoint is configured, is unreachable, or returns unusable JSON, the
+tool falls back to deterministic rules and records the reason in
+`refinement_meta.warnings`. `--no-llm` forces rules even when an endpoint is
+configured.
 
 LLM suggestions are checked against known node/link IDs and the allowed
 model/cable values. Invalid fields are dropped and the rules baseline stays in
