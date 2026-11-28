@@ -147,6 +147,7 @@ python -m tracetopt refine --topology lab_output/topology.json --out-dir lab_out
         <pre id="code-exporters"><code>python -m tracetopt all --list-exporters
 python -m tracetopt all --out-dir lab_output \
   --exporters json-bundle,ios-bundle,manifest --strict
+python -m tracetopt all --out-dir lab_output --refine
 python -m tracetopt discover --out discovery.json --skip-trace</code></pre>
       </div>
       <p class="fineprint">Use <code>--no-llm</code> to force rules and <code>--offline</code> to skip ICMP probes. See the README for hosted API variables.</p>
