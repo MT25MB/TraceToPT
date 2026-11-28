@@ -3,6 +3,8 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
+import pytest
+
 from tests.conftest import (
     IP_ADDR,
     IP_NEIGH,
@@ -14,6 +16,15 @@ from tests.conftest import (
 from tracetopt.cli import main
 from tracetopt.discovery.runner import CommandResult
 from tracetopt.io_utils import read_json, write_json
+
+
+def test_cli_version_matches_package(capsys):
+    from tracetopt import __version__
+
+    with pytest.raises(SystemExit) as exc:
+        main(["--version"])
+    assert exc.value.code == 0
+    assert __version__ in capsys.readouterr().out
 
 
 def _fake_runner_factory():

@@ -11,6 +11,7 @@ import sys
 from collections.abc import Sequence
 from pathlib import Path
 
+from . import __version__
 from .discovery import discover
 from .discovery.oui import load_oui_file
 from .discovery.runner import CommandRunner
@@ -188,7 +189,7 @@ def build_parser() -> argparse.ArgumentParser:
         prog="tracetopt",
         description="Passive network discovery to Cisco Packet Tracer planning artifacts.",
     )
-    parser.add_argument("--version", action="version", version="%(prog)s 0.1.0")
+    parser.add_argument("--version", action="version", version=f"%(prog)s {__version__}")
     sub = parser.add_subparsers(dest="command", required=True)
 
     p_discover = sub.add_parser("discover", help="collect read-only discovery data")
