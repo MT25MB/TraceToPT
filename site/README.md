@@ -4,11 +4,11 @@ This folder is published as-is by `.github/workflows/pages.yml`. In the
 repository settings, set Pages > Build and deployment > Source to
 "GitHub Actions" before the first deploy.
 
-- `index.html`, `styles.css`, `app.js` — the page and its sample topology viewer.
-- `sample_topology.json` — a copy of `../examples/sample_topology.json`. The
+- `index.html`, `styles.css`, `app.js`: the page and its sample topology viewer.
+- `sample_topology.json`: a copy of `../examples/sample_topology.json`. The
   browser needs a file inside the published folder, so the copy is required.
-- `config.js` — the path used to load the sample, plus a raw GitHub fallback URL.
-- `favicon.svg` — a flat monochrome mark.
+- `config.js`: the path used to load the sample, plus a raw GitHub fallback URL.
+- `favicon.svg`: a flat monochrome mark.
 
 To update the sample after changing the example data:
 

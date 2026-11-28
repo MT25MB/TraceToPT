@@ -152,7 +152,7 @@
 
   function add(parent, tag, text) {
     const element = document.createElement(tag);
-    element.textContent = text === undefined || text === null ? "—" : String(text);
+    element.textContent = text === undefined || text === null ? "n/a" : String(text);
     parent.appendChild(element);
     return element;
   }
