@@ -6,7 +6,7 @@
       "status": "pass"
     },
     {
-      "detail": "5 link(s) checked; 0 dangling endpoint(s)",
+      "detail": "4 link(s) checked; 0 dangling endpoint(s)",
       "name": "graph_links",
       "status": "pass"
     },

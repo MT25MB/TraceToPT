@@ -5,10 +5,10 @@ Schema: `1.0`
 
 ## Summary
 
-- Nodes: **7**  
-- Links: **5**  
+- Nodes: **6**  
+- Links: **4**  
 - Inferred gateways: **1**  
-- Average node confidence: **0.79**
+- Average node confidence: **0.8**
 
 Observing host: `lab-host` on `linux` (Python 3.11.9).
 
@@ -21,7 +21,6 @@ TraceToPT read local IPv4 interfaces, the routing table, the ARP/neighbour cache
 | Node | Role | Addresses | MAC | OUI vendor | PT model | Confidence |
 | --- | --- | --- | --- | --- | --- | --- |
 | hop 10.0.0.1 | l3_hop | 10.0.0.1 | - | - | 2911 | low (0.55) |
-| next-hop 192.168.1.254 | route_next_hop | 192.168.1.254 | - | - | 2911 | medium (0.70) |
 | hop 8.8.8.8 | l3_hop | 8.8.8.8 | - | - | 2911 | medium (0.60) |
 | lab-host (local host) | host | 127.0.0.1/8, 192.168.1.10/24 | 00:0c:29:aa:bb:cc | VMware | PC-PT | high (1.00) |
 | neighbor 192.168.1.50 | l2_neighbor | 192.168.1.50 | 00:1a:4b:44:55:66 | Apple | PC-PT | medium (0.82) |
@@ -33,10 +32,9 @@ TraceToPT read local IPv4 interfaces, the routing table, the ARP/neighbour cache
 | Link | From | To | Type | Evidence | Confidence |
 | --- | --- | --- | --- | --- | --- |
 | link_node_ip_10_0_0_1__node_mac_001b21112233 | node_ip_10_0_0_1 | node_mac_001b21112233 | l3 | traceroute:8.8.8.8:ttl1->2 | medium (0.65) |
-| link_node_ip_192_168_1_254__node_local | node_ip_192_168_1_254 | node_local | l3 | route:10.10.10.0/24 | medium (0.70) |
 | link_node_local__node_mac_001a4b445566 | node_local | node_mac_001a4b445566 | ethernet | arp | medium (0.80) |
 | link_node_local__node_mac_001b21112233 | node_local | node_mac_001b21112233 | ethernet | arp, route:default | high (0.94) |
-| link_node_local__node_mac_001e13aabbcc | node_local | node_mac_001e13aabbcc | ethernet | arp | medium (0.80) |
+| link_node_local__node_mac_001e13aabbcc | node_local | node_mac_001e13aabbcc | ethernet | arp, route:10.10.10.0/24 | medium (0.82) |
 
 ## Observed routes
 
@@ -63,7 +61,7 @@ TraceToPT read local IPv4 interfaces, the routing table, the ARP/neighbour cache
 | Check | Status | Detail |
 | --- | --- | --- |
 | schema | pass | topology structure is valid |
-| graph_links | pass | 5 link(s) checked; 0 dangling endpoint(s) |
+| graph_links | pass | 4 link(s) checked; 0 dangling endpoint(s) |
 | graph_self_loops | pass | 0 self-loop(s) |
 | route_next_hops | pass | 0 route next hop(s) absent from the graph |
 | route_devices | pass | 0 route device(s) absent from observed interfaces |

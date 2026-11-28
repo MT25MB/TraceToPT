@@ -45,10 +45,11 @@ import json
 import os
 import urllib.error
 import urllib.request
+from collections.abc import Mapping
 from dataclasses import dataclass, field
-from typing import Any, Mapping, Protocol
+from typing import Any, Protocol
 
-from .topology import SCHEMA_VERSION, validate_topology_schema
+from .topology import SCHEMA_VERSION
 
 GRID = 20
 DEFAULT_MODEL = "llama3.2"
@@ -212,7 +213,7 @@ class LlmClient:
         return self.api_keys[start:] + self.api_keys[:start]
 
     @classmethod
-    def from_env(cls) -> "LlmClient | None":
+    def from_env(cls) -> LlmClient | None:
         base_url = _first_env(*_ENV_KEYS["base_url"])
         if not base_url:
             # A provider key, or a list of keys, selects its compatible URL.
@@ -255,7 +256,7 @@ class LlmClient:
             request_body = dict(body)
             if with_response_format:
                 request_body["response_format"] = {"type": "json_object"}
-            req = urllib.request.Request(  # noqa: S310 - URL comes from explicit env config
+            req = urllib.request.Request(
                 url,
                 data=json.dumps(request_body).encode("utf-8"),
                 headers=headers,
@@ -290,7 +291,7 @@ class LlmClient:
                         ) from retry_exc
                     except RefinementError:
                         raise
-                    except Exception as exc:  # noqa: BLE001
+                    except Exception as exc:
                         raise RefinementError(f"LLM endpoint unavailable: {exc}") from exc
                 elif exc.code in (401, 403, 429):
                     last_status = exc.code
@@ -299,7 +300,7 @@ class LlmClient:
                     raise RefinementError(f"LLM endpoint returned HTTP {exc.code}") from exc
             except RefinementError:
                 raise
-            except Exception as exc:  # noqa: BLE001 - offline safety: never propagate
+            except Exception as exc:
                 raise RefinementError(f"LLM endpoint unavailable: {exc}") from exc
 
             if self.api_keys:
@@ -337,9 +338,7 @@ def node_needs_refinement(node: Mapping[str, Any]) -> bool:
         return True
     if role in {"l3_hop", "route_next_hop", "l2_neighbor"}:
         return True
-    if not vendor:
-        return True
-    return False
+    return bool(not vendor)
 
 
 def link_needs_refinement(link: Mapping[str, Any]) -> bool:
@@ -758,8 +757,10 @@ def render_refinement_report(refined: Mapping[str, Any]) -> str:
         f"- LLM proposals applied: **{meta.get('llm_proposals_applied', 0)}**",
         f"- Raw topology SHA-256: `{meta.get('raw_topology_sha256', '')}`",
         "",
-        "All values listed below are inferred proposals. Raw telemetry and original "
-        "topology fields were preserved.",
+        (
+            "All values listed below are inferred proposals. Raw telemetry and original "
+            "topology fields were preserved."
+        ),
         "",
         "## Nodes",
         "",
@@ -769,12 +770,12 @@ def render_refinement_report(refined: Mapping[str, Any]) -> str:
         if not inferred:
             continue
         lines.append(f"### {node.get('label', node.get('id'))}")
-        for field, proposal in inferred.items():
+        for field_name, proposal in inferred.items():
             value = proposal.get("value")
             if isinstance(value, dict):
                 value = f"x={value.get('x')}, y={value.get('y')}, tier={value.get('tier')}"
             lines.append(
-                f"- `{field}` = {value} "
+                f"- `{field_name}` = {value} "
                 f"(source: {proposal.get('source')}, confidence: {proposal.get('confidence')})"
             )
         lines.append("")

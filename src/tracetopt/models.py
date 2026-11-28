@@ -108,7 +108,7 @@ class Observations:
         }
 
     @classmethod
-    def from_dict(cls, data: dict[str, Any]) -> "Observations":
+    def from_dict(cls, data: dict[str, Any]) -> Observations:
         """Rehydrate observations written by ``to_dict`` (used by the CLI)."""
 
         host_raw = data.get("host") or {}

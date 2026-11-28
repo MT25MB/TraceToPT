@@ -3,7 +3,7 @@
 - Mode: **rules**
 - Model: `none`
 - LLM proposals applied: **0**
-- Raw topology SHA-256: `4d21e49caf0c34780c25828d6fc65f99796a2590d05f5fb91c61f5f18f5448d6`
+- Raw topology SHA-256: `3684f01e11e0e4067c30f8580f48f922ed539bb551f563ba62e095d7d9559a4f`
 
 All values listed below are inferred proposals. Raw telemetry and original topology fields were preserved.
 
@@ -15,12 +15,6 @@ All values listed below are inferred proposals. Raw telemetry and original topol
 ! REVIEW: hop identity was inferred, not inventoried; confirm the device and interface
 ! REVIEW: no OUI vendor matched; device model is a placeholder (source: rules, confidence: 0.55)
 - `canvas_position` = x=480, y=600, tier=3 (source: rules, confidence: 0.75)
-
-### next-hop 192.168.1.254
-- `pt_model` = 2911 (source: rules, confidence: 0.7)
-- `ios_comment` = ! REVIEW: hop identity was inferred, not inventoried; confirm the device and interface
-! REVIEW: no OUI vendor matched; device model is a placeholder (source: rules, confidence: 0.7)
-- `canvas_position` = x=600, y=440, tier=2 (source: rules, confidence: 0.75)
 
 ### hop 8.8.8.8
 - `pt_model` = 2911 (source: rules, confidence: 0.6)
@@ -41,9 +35,8 @@ All values listed below are inferred proposals. Raw telemetry and original topol
 ## Links
 
 - `link_node_ip_10_0_0_1__node_mac_001b21112233`: Serial DCE (source: rules, confidence: 0.65)
-- `link_node_ip_192_168_1_254__node_local`: Logical L3 (no physical cable) (source: rules, confidence: 0.7)
 - `link_node_local__node_mac_001a4b445566`: Copper Crossover (source: rules, confidence: 0.8)
-- `link_node_local__node_mac_001e13aabbcc`: Copper Straight-Through (source: rules, confidence: 0.8)
+- `link_node_local__node_mac_001e13aabbcc`: Copper Straight-Through (source: rules, confidence: 0.82)
 
 ## Warnings
 

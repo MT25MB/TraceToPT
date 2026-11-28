@@ -5,7 +5,7 @@ from __future__ import annotations
 import platform
 import socket
 import sys
-from typing import Iterable
+from collections.abc import Iterable
 
 from ..models import HostInfo, Observations
 from .arp import discover_neighbors
@@ -77,10 +77,10 @@ def discover(
 
 __all__ = [
     "BUNDLED_OUI",
-    "OuiEntry",
     "MAX_HOPS",
-    "discover",
+    "OuiEntry",
     "default_runner",
+    "discover",
     "host_platform",
     "load_oui_file",
     "lookup_oui",

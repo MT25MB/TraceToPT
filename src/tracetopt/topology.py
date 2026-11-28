@@ -7,13 +7,21 @@ in this module performs network I/O.
 
 from __future__ import annotations
 
+import itertools
 from dataclasses import asdict
 from datetime import datetime, timezone
 from typing import Any
 
 from .discovery.oui import BUNDLED_OUI, OuiEntry, lookup_oui
 from .discovery.routes import default_gateway
-from .models import Interface, Neighbor, Observations, OuiHint, Route, TraceResult, confidence
+from .models import (
+    Interface,
+    Neighbor,
+    Observations,
+    OuiHint,
+    TraceResult,
+    confidence,
+)
 
 SCHEMA_VERSION = "1.0"
 
@@ -148,6 +156,16 @@ def _node(
 def _neighbor_for_ip(neighbors: list[Neighbor], ip: str) -> Neighbor | None:
     matches = [n for n in neighbors if n.ipv4 == ip]
     return matches[0] if matches else None
+
+
+def _node_id_for_address(nodes: dict[str, dict[str, Any]], address: str) -> str | None:
+    """Find an existing node that already carries an IPv4 address."""
+
+    for node in nodes.values():
+        for candidate in node.get("addresses") or []:
+            if candidate.split("/", 1)[0] == address:
+                return str(node["id"])
+    return None
 
 
 def _hop_evidence(trace: TraceResult, ttl: int) -> str:
@@ -286,10 +304,11 @@ def build_topology(
     for route in observations.routes:
         if route.is_default or not route.via:
             continue
-        node_id = node_id_from_ip(route.via)
-        if node_id in nodes:
+        node_id = _node_id_for_address(nodes, route.via)
+        if node_id:
             nodes[node_id]["evidence"].add(f"route:{route.destination}")
             continue
+        node_id = node_id_from_ip(route.via)
         nodes[node_id] = _node(
             node_id=node_id,
             label=f"next-hop {route.via}",
@@ -304,16 +323,12 @@ def build_topology(
 
     # 5. Traceroute hops.  A hop is only an IP observation unless corroborated.
     for trace in observations.traces:
-        observed_addresses = [hop.address for hop in trace.hops if hop.address]
         for hop in trace.hops:
             if not hop.address:
                 continue
             evidence = _hop_evidence(trace, hop.ttl)
-            if hop.address in neighbor_ids:
-                node_id = neighbor_ids[hop.address]
-            elif gateway_id and hop.address in nodes.get(gateway_id, {}).get("addresses", []):
-                node_id = gateway_id
-            else:
+            node_id = _node_id_for_address(nodes, hop.address)
+            if not node_id:
                 node_id = node_id_from_ip(hop.address)
             if node_id in nodes:
                 nodes[node_id]["evidence"].add(evidence)
@@ -379,19 +394,19 @@ def build_topology(
     for route in observations.routes:
         if route.is_default or not route.via:
             continue
-        target_id = node_id_from_ip(route.via)
-        if target_id in nodes:
+        target_id = _node_id_for_address(nodes, route.via)
+        if target_id:
             _merge_link(links, LOCAL_NODE_ID, target_id, "l3", f"route:{route.destination}", 0.70)
 
     for trace in observations.traces:
         numbered = [hop for hop in trace.hops if hop.address]
         # Skip gaps: a '*' hop breaks the observed chain.  We link only when
         # both TTLs were actually answered.
-        for previous, current in zip(numbered, numbered[1:]):
+        for previous, current in itertools.pairwise(numbered):
             if current.ttl != previous.ttl + 1:
                 continue
-            source_id = neighbor_ids.get(previous.address) or node_id_from_ip(previous.address)
-            target_id = neighbor_ids.get(current.address) or node_id_from_ip(current.address)
+            source_id = _node_id_for_address(nodes, previous.address) or node_id_from_ip(previous.address)
+            target_id = _node_id_for_address(nodes, current.address) or node_id_from_ip(current.address)
             if source_id in nodes and target_id in nodes:
                 score = 0.55
                 if nodes[source_id]["role"] != "l3_hop" or nodes[target_id]["role"] != "l3_hop":

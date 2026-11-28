@@ -10,9 +10,9 @@ from __future__ import annotations
 
 import json
 import re
+from collections.abc import Mapping
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Mapping
 
 from ..models import OuiHint
 from .arp import normalise_mac
@@ -93,7 +93,7 @@ def load_oui_file(path: str | Path) -> dict[str, OuiEntry]:
 
     data = json.loads(Path(path).read_text(encoding="utf-8"))
     if not isinstance(data, dict):
-        raise ValueError("OUI file must contain a JSON object")
+        raise TypeError("OUI file must contain a JSON object")
     result: dict[str, OuiEntry] = {}
     for raw_prefix, raw_entry in data.items():
         prefix = _normalise_prefix(str(raw_prefix))

@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import ipaddress
 import re
-from typing import Iterable
+from collections.abc import Iterable
 
 from ..models import TraceHop, TraceResult
 from .runner import CommandRunner, host_platform
@@ -109,4 +109,4 @@ def discover_traces(
     return results
 
 
-__all__ = ["MAX_HOPS", "discover_traces", "trace_one", "_parse_traceroute"]
+__all__ = ["MAX_HOPS", "_parse_traceroute", "discover_traces", "trace_one"]

@@ -3,10 +3,17 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
+from tests.conftest import (
+    IP_ADDR,
+    IP_NEIGH,
+    IP_ROUTE,
+    TRACE_EXTERNAL,
+    TRACE_GATEWAY,
+    FakeRunner,
+)
 from tracetopt.cli import main
 from tracetopt.discovery.runner import CommandResult
 from tracetopt.io_utils import read_json, write_json
-from tests.conftest import IP_ADDR, IP_NEIGH, IP_ROUTE, TRACE_EXTERNAL, TRACE_GATEWAY, FakeRunner
 
 
 def _fake_runner_factory():

@@ -8,8 +8,8 @@ from __future__ import annotations
 
 import platform
 import subprocess
+from collections.abc import Sequence
 from dataclasses import dataclass
-from typing import Sequence
 
 
 @dataclass(frozen=True)
@@ -34,7 +34,7 @@ class CommandRunner:
     def run(self, argv: Sequence[str]) -> CommandResult:
         args = list(argv)
         try:
-            proc = subprocess.run(  # noqa: S603 - argv is built locally, never from a shell
+            proc = subprocess.run(
                 args,
                 capture_output=True,
                 text=True,

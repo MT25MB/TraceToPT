@@ -31,32 +31,6 @@
       "confidence": {
         "level": "medium",
         "reasons": [
-          "evidence: route:10.10.10.0/24"
-        ],
-        "score": 0.7
-      },
-      "evidence": [
-        "route:10.10.10.0/24"
-      ],
-      "id": "link_node_ip_192_168_1_254__node_local",
-      "inferred": {
-        "cable_type": {
-          "confidence": 0.7,
-          "rationale": [
-            "traceroute-only path; no physical cable was observed"
-          ],
-          "source": "rules",
-          "value": "Logical L3 (no physical cable)"
-        }
-      },
-      "source": "node_ip_192_168_1_254",
-      "target": "node_local",
-      "type": "l3"
-    },
-    {
-      "confidence": {
-        "level": "medium",
-        "reasons": [
           "evidence: arp"
         ],
         "score": 0.8
@@ -101,17 +75,19 @@
       "confidence": {
         "level": "medium",
         "reasons": [
-          "evidence: arp"
+          "evidence: arp",
+          "evidence: route:10.10.10.0/24"
         ],
-        "score": 0.8
+        "score": 0.82
       },
       "evidence": [
-        "arp"
+        "arp",
+        "route:10.10.10.0/24"
       ],
       "id": "link_node_local__node_mac_001e13aabbcc",
       "inferred": {
         "cable_type": {
-          "confidence": 0.8,
+          "confidence": 0.82,
           "rationale": [
             "observed ARP link between different device classes"
           ],
@@ -186,74 +162,6 @@
         "simulation_only": true
       },
       "role": "l3_hop",
-      "vendor_hint": {
-        "device_type": null,
-        "prefix": null,
-        "role_hint": null,
-        "source": "none",
-        "vendor": null
-      }
-    },
-    {
-      "addresses": [
-        "192.168.1.254"
-      ],
-      "confidence": {
-        "level": "medium",
-        "reasons": [
-          "next hop for 10.10.10.0/24 observed in routing table"
-        ],
-        "score": 0.7
-      },
-      "evidence": [
-        "route:10.10.10.0/24"
-      ],
-      "id": "node_ip_192_168_1_254",
-      "inferred": {
-        "canvas_position": {
-          "confidence": 0.75,
-          "rationale": [
-            "tier layout grouped by role",
-            "schematic, not physical placement"
-          ],
-          "source": "rules",
-          "value": {
-            "tier": 2,
-            "x": 600,
-            "y": 440
-          }
-        },
-        "ios_comment": {
-          "confidence": 0.7,
-          "rationale": [
-            "generated from confidence level, role and OUI evidence"
-          ],
-          "source": "rules",
-          "value": "! REVIEW: hop identity was inferred, not inventoried; confirm the device and interface\n! REVIEW: no OUI vendor matched; device model is a placeholder"
-        },
-        "pt_model": {
-          "confidence": 0.7,
-          "rationale": [
-            "next-hop/traceroute role implies a router"
-          ],
-          "source": "rules",
-          "value": "2911"
-        }
-      },
-      "label": "next-hop 192.168.1.254",
-      "mac": null,
-      "pt_mapping": {
-        "device_type": "router",
-        "interface_hint": "GigabitEthernet0/0",
-        "pt_model": "2911",
-        "rationale": [
-          "role 'route_next_hop' implies a layer-3 device",
-          "OUI hints are indicative only, not a device inventory"
-        ],
-        "role": "route_next_hop",
-        "simulation_only": true
-      },
-      "role": "route_next_hop",
       "vendor_hint": {
         "device_type": null,
         "prefix": null,
@@ -495,7 +403,8 @@
         "score": 0.85
       },
       "evidence": [
-        "arp"
+        "arp",
+        "route:10.10.10.0/24"
       ],
       "id": "node_mac_001e13aabbcc",
       "inferred": {
@@ -559,19 +468,17 @@
     "mode": "rules",
     "model": null,
     "note": "All values under 'inferred' are proposals, not telemetry. Raw source and original node/link fields are preserved unchanged. Schematic positions do not represent physical placement.",
-    "proposal_count": 19,
-    "raw_topology_sha256": "4d21e49caf0c34780c25828d6fc65f99796a2590d05f5fb91c61f5f18f5448d6",
+    "proposal_count": 15,
+    "raw_topology_sha256": "3684f01e11e0e4067c30f8580f48f922ed539bb551f563ba62e095d7d9559a4f",
     "schema_version": "1.0",
     "targets": {
       "links": [
         "link_node_ip_10_0_0_1__node_mac_001b21112233",
-        "link_node_ip_192_168_1_254__node_local",
         "link_node_local__node_mac_001a4b445566",
         "link_node_local__node_mac_001e13aabbcc"
       ],
       "nodes": [
         "node_ip_10_0_0_1",
-        "node_ip_192_168_1_254",
         "node_ip_8_8_8_8",
         "node_mac_001a4b445566",
         "node_mac_001e13aabbcc"
@@ -692,10 +599,10 @@
     ]
   },
   "summary": {
-    "average_confidence": 0.79,
+    "average_confidence": 0.8,
     "gateway_count": 1,
-    "link_count": 5,
-    "node_count": 7
+    "link_count": 4,
+    "node_count": 6
   },
   "warnings": [
     "Traceroute to 8.8.8.8 had 1 unnumbered hop(s); ICMP filtering or load balancing may hide intermediate routers."

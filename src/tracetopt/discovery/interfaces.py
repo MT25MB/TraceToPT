@@ -5,7 +5,6 @@ from __future__ import annotations
 import ipaddress
 import json
 import re
-from typing import Any, Sequence
 
 from ..models import Interface
 from .runner import CommandRunner, host_platform
@@ -143,9 +142,9 @@ def interface_netmask(interface: Interface) -> str | None:
 
 
 __all__ = [
+    "_parse_ip_addr_json",
+    "_parse_ipconfig",
     "discover_interfaces",
     "interface_netmask",
     "interface_prefix",
-    "_parse_ip_addr_json",
-    "_parse_ipconfig",
 ]

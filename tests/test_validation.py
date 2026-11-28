@@ -3,9 +3,9 @@ from __future__ import annotations
 import copy
 import json
 
+from tests.conftest import FakeRunner
 from tracetopt.discovery.runner import CommandResult
 from tracetopt.validation import ping_address, validate_topology
-from tests.conftest import FakeRunner
 
 
 def test_offline_validation_skips_ping(topology, fake_runner):

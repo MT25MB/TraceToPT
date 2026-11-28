@@ -21,22 +21,6 @@
       "confidence": {
         "level": "medium",
         "reasons": [
-          "evidence: route:10.10.10.0/24"
-        ],
-        "score": 0.7
-      },
-      "evidence": [
-        "route:10.10.10.0/24"
-      ],
-      "id": "link_node_ip_192_168_1_254__node_local",
-      "source": "node_ip_192_168_1_254",
-      "target": "node_local",
-      "type": "l3"
-    },
-    {
-      "confidence": {
-        "level": "medium",
-        "reasons": [
           "evidence: arp"
         ],
         "score": 0.8
@@ -71,12 +55,14 @@
       "confidence": {
         "level": "medium",
         "reasons": [
-          "evidence: arp"
+          "evidence: arp",
+          "evidence: route:10.10.10.0/24"
         ],
-        "score": 0.8
+        "score": 0.82
       },
       "evidence": [
-        "arp"
+        "arp",
+        "route:10.10.10.0/24"
       ],
       "id": "link_node_local__node_mac_001e13aabbcc",
       "source": "node_local",
@@ -115,43 +101,6 @@
         "simulation_only": true
       },
       "role": "l3_hop",
-      "vendor_hint": {
-        "device_type": null,
-        "prefix": null,
-        "role_hint": null,
-        "source": "none",
-        "vendor": null
-      }
-    },
-    {
-      "addresses": [
-        "192.168.1.254"
-      ],
-      "confidence": {
-        "level": "medium",
-        "reasons": [
-          "next hop for 10.10.10.0/24 observed in routing table"
-        ],
-        "score": 0.7
-      },
-      "evidence": [
-        "route:10.10.10.0/24"
-      ],
-      "id": "node_ip_192_168_1_254",
-      "label": "next-hop 192.168.1.254",
-      "mac": null,
-      "pt_mapping": {
-        "device_type": "router",
-        "interface_hint": "GigabitEthernet0/0",
-        "pt_model": "2911",
-        "rationale": [
-          "role 'route_next_hop' implies a layer-3 device",
-          "OUI hints are indicative only, not a device inventory"
-        ],
-        "role": "route_next_hop",
-        "simulation_only": true
-      },
-      "role": "route_next_hop",
       "vendor_hint": {
         "device_type": null,
         "prefix": null,
@@ -331,7 +280,8 @@
         "score": 0.85
       },
       "evidence": [
-        "arp"
+        "arp",
+        "route:10.10.10.0/24"
       ],
       "id": "node_mac_001e13aabbcc",
       "label": "neighbor 192.168.1.254",
@@ -468,10 +418,10 @@
     ]
   },
   "summary": {
-    "average_confidence": 0.79,
+    "average_confidence": 0.8,
     "gateway_count": 1,
-    "link_count": 5,
-    "node_count": 7
+    "link_count": 4,
+    "node_count": 6
   },
   "warnings": [
     "Traceroute to 8.8.8.8 had 1 unnumbered hop(s); ICMP filtering or load balancing may hide intermediate routers."

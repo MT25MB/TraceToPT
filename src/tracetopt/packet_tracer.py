@@ -9,7 +9,8 @@ cables, then paste the annotated commands into each device's CLI.
 from __future__ import annotations
 
 import re
-from typing import Any, Mapping
+from collections.abc import Mapping
+from typing import Any
 
 from .ios import config_for_node
 
@@ -117,8 +118,7 @@ def build_wiring_manifest(
                 "PC-PT/Server-PT typically exposes one FastEthernet port; add a "
                 "switch or a multi-interface router to reproduce this in Packet Tracer."
             )
-    for warning in topology.get("warnings", []):
-        warnings.append(warning)
+    warnings.extend(topology.get("warnings", []))
 
     return {
         "schema_version": SCHEMA_VERSION,

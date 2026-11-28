@@ -1,12 +1,22 @@
 from __future__ import annotations
 
+import json
+
+from tests.conftest import IP_ADDR, IP_NEIGH, IP_ROUTE, TRACE_EXTERNAL, FakeRunner
 from tracetopt.discovery import discover
 from tracetopt.discovery.arp import _parse_arp_a, _parse_neigh_json
-from tracetopt.discovery.interfaces import _parse_ip_addr_json, _parse_ipconfig, interface_netmask
-from tracetopt.discovery.routes import _parse_ip_route_json, _parse_route_print, default_gateway
-from tracetopt.discovery.traceroute import _parse_traceroute, trace_one
+from tracetopt.discovery.interfaces import (
+    _parse_ip_addr_json,
+    _parse_ipconfig,
+    interface_netmask,
+)
+from tracetopt.discovery.routes import (
+    _parse_ip_route_json,
+    _parse_route_print,
+    default_gateway,
+)
 from tracetopt.discovery.runner import CommandResult
-from tests.conftest import IP_ADDR, IP_NEIGH, IP_ROUTE, TRACE_EXTERNAL, FakeRunner
+from tracetopt.discovery.traceroute import _parse_traceroute, trace_one
 
 
 def test_parse_ip_addr_json_filters_ipv4_and_mac():
@@ -30,6 +40,22 @@ def test_parse_ipconfig_windows_style():
     assert len(interfaces) == 1
     assert interfaces[0].addresses == ["192.168.1.10/24"]
     assert interfaces[0].mac == "00:1b:21:11:22:33"
+
+
+def test_ip_route_json_ignores_zero_gateway():
+    payload = [
+        {
+            "dst": "192.0.2.0/24",
+            "gateway": "0.0.0.0",
+            "dev": "eth0",
+            "metric": 0,
+            "protocol": "kernel",
+            "scope": "link",
+        }
+    ]
+    routes = _parse_ip_route_json(json.dumps(payload))
+    assert len(routes) == 1
+    assert routes[0].via is None
 
 
 def test_parse_routes_and_default_gateway():

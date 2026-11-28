@@ -4,7 +4,15 @@ import ipaddress
 import json
 from pathlib import Path
 
-from tracetopt.models import HostInfo, Interface, Neighbor, Observations, Route, TraceHop, TraceResult
+from tracetopt.models import (
+    HostInfo,
+    Interface,
+    Neighbor,
+    Observations,
+    Route,
+    TraceHop,
+    TraceResult,
+)
 from tracetopt.topology import (
     build_topology,
     find_node_by_address,
@@ -46,7 +54,10 @@ def test_gateway_role_and_pt_mapping(topology):
 
 def test_hop_and_neighbour_nodes_present(topology):
     roles = {n["role"] for n in topology["nodes"]}
-    assert {"host", "gateway", "l2_neighbor", "route_next_hop", "l3_hop"} <= roles
+    assert {"host", "gateway", "l2_neighbor", "l3_hop"} <= roles
+    matches = [n for n in topology["nodes"] if "192.168.1.254" in n["addresses"]]
+    assert len(matches) == 1
+    assert "route:10.10.10.0/24" in matches[0]["evidence"]
     hop = next(n for n in topology["nodes"] if n["role"] == "l3_hop")
     assert hop["confidence"]["level"] == "low"
     assert "unverified" in " ".join(hop["confidence"]["reasons"])
@@ -96,6 +107,42 @@ def test_missing_gateway_is_recorded():
 def test_node_id_helpers_are_stable():
     assert node_id_from_mac("00:1B:21:11:22:33") == "node_mac_001b21112233"
     assert node_id_from_ip("192.168.1.1") == "node_ip_192_168_1_1"
+
+
+def test_route_next_hop_without_arp_entry_is_a_node():
+    observations = Observations(
+        host=HostInfo(hostname="h", platform="linux", python_version="3.11"),
+        interfaces=[Interface(name="eth0", addresses=["192.0.2.10/24"], mac=None)],
+        routes=[
+            Route(destination="0.0.0.0/0", via="192.0.2.1", dev="eth0"),
+            Route(destination="198.51.100.0/24", via="198.51.100.1", dev="eth0"),
+        ],
+        neighbors=[Neighbor(ipv4="192.0.2.1", mac="00:1b:21:00:00:01", state="REACHABLE")],
+    )
+    result = build_topology(observations, generated_at="fixed")
+    next_hops = [n for n in result["nodes"] if n["role"] == "route_next_hop"]
+    assert len(next_hops) == 1
+    assert next_hops[0]["addresses"] == ["198.51.100.1"]
+
+
+def test_route_next_hop_in_arp_does_not_create_duplicate_node():
+    observations = Observations(
+        host=HostInfo(hostname="h", platform="linux", python_version="3.11"),
+        interfaces=[Interface(name="eth0", addresses=["192.0.2.10/24"], mac="02:00:00:00:00:01")],
+        routes=[
+            Route(destination="0.0.0.0/0", via="192.0.2.1", dev="eth0"),
+            Route(destination="10.10.10.0/24", via="192.0.2.254", dev="eth0"),
+        ],
+        neighbors=[
+            Neighbor(ipv4="192.0.2.1", mac="00:1b:21:00:00:01", state="REACHABLE"),
+            Neighbor(ipv4="192.0.2.254", mac="00:1e:67:00:00:02", state="REACHABLE"),
+        ],
+    )
+    result = build_topology(observations, generated_at="fixed")
+    matches = [n for n in result["nodes"] if "192.0.2.254" in n["addresses"]]
+    assert len(matches) == 1
+    assert "route:10.10.10.0/24" in matches[0]["evidence"]
+    assert validate_topology_schema(result) == []
 
 
 def test_sample_fixture_is_anonymized_and_matches_site_copy():

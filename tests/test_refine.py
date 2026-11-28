@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-import copy
 import io
 import json
 import urllib.error
@@ -8,6 +7,8 @@ from pathlib import Path
 
 import pytest
 
+from tests.conftest import FakeRunner
+from tracetopt.discovery.runner import CommandResult
 from tracetopt.refine import (
     ALLOWED_CABLE_TYPES,
     ALLOWED_PT_MODELS,
@@ -24,10 +25,8 @@ from tracetopt.refine import (
     rules_layout,
     validate_refinement_proposal,
 )
-from tracetopt.discovery.runner import CommandResult
 from tracetopt.topology import validate_topology_schema
 from tracetopt.validation import validate_topology
-from tests.conftest import FakeRunner
 
 ENV_KEYS = [
     "TRACETOPT_LLM_BASE_URL",

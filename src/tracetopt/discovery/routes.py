@@ -37,7 +37,16 @@ def _parse_ip_route_json(stdout: str) -> list[Route]:
         if not destination:
             continue
         gateway = entry.get("gateway")
-        if not isinstance(gateway, str) or not gateway:
+        if isinstance(gateway, str) and gateway.strip():
+            gateway = gateway.strip()
+            try:
+                ipaddress.IPv4Address(gateway)
+            except ValueError:
+                gateway = None
+            else:
+                if gateway == "0.0.0.0":
+                    gateway = None
+        else:
             gateway = None
         try:
             metric = int(entry.get("metric", 0))
@@ -120,7 +129,7 @@ def default_gateway(routes: list[Route]) -> Route | None:
     defaults = [route for route in routes if route.is_default]
     if not defaults:
         return None
-    return sorted(defaults, key=lambda r: (r.metric, r.via or "", r.dev or ""))[0]
+    return min(defaults, key=lambda r: (r.metric, r.via or "", r.dev or ""))
 
 
-__all__ = ["discover_routes", "default_gateway", "_parse_ip_route_json", "_parse_route_print"]
+__all__ = ["_parse_ip_route_json", "_parse_route_print", "default_gateway", "discover_routes"]

@@ -100,4 +100,4 @@ def discover_neighbors(runner: CommandRunner, platform_token: str | None = None)
     return unique
 
 
-__all__ = ["discover_neighbors", "normalise_mac", "_parse_neigh_json", "_parse_arp_a"]
+__all__ = ["_parse_arp_a", "_parse_neigh_json", "discover_neighbors", "normalise_mac"]
