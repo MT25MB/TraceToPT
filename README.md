@@ -68,6 +68,7 @@ Commands:
 | `build` | Turn `discovery.json` into `topology.json`, IOS snippets and `topology_report.md` |
 | `ios` | Regenerate `ios_configs/` from an existing `topology.json` |
 | `validate` | Check a topology with bounded ICMP probes and route/graph checks, then write `validation.json` |
+| `export` | Run selected exporters against an existing `topology.json` |
 | `export-pt` | Write `pt_wiring_manifest.json` and `pt_script_commands.txt` |
 | `refine` | Propose models, cables, layout and IOS comments; write `refined_topology.json` |
 | `all` | Run discovery, build, validation, export and optional refinement in one pass |
