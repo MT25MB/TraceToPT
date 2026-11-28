@@ -31,7 +31,7 @@ def test_cli_discover_build_validate_export(tmp_path, monkeypatch):
 
     topology = read_json(out_dir / "topology.json")
     assert topology["summary"]["node_count"] >= 4
-    assert (out_dir / "report.md").exists()
+    assert (out_dir / "topology_report.md").exists()
     assert (out_dir / "ios_configs" / "all.cfg").exists()
 
     assert main(
@@ -134,7 +134,7 @@ def test_cli_all_offline_is_deterministic(tmp_path, monkeypatch):
         "discovery.json",
         "topology.json",
         "validation.json",
-        "report.md",
+        "topology_report.md",
         "pt_wiring_manifest.json",
         "pt_script_commands.txt",
         "ios_configs/all.cfg",
@@ -143,6 +143,6 @@ def test_cli_all_offline_is_deterministic(tmp_path, monkeypatch):
     ]
     for name in required:
         assert (out_dir / name).exists(), name
-    report = (out_dir / "report.md").read_text(encoding="utf-8")
+    report = (out_dir / "topology_report.md").read_text(encoding="utf-8")
     assert "## Validation" in report
     assert isinstance(json.loads((out_dir / "topology.json").read_text(encoding="utf-8")), dict)

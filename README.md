@@ -28,6 +28,10 @@ pyproject.toml        package metadata, CLI entry point, pytest config
 .github/workflows/ci.yml   pytest across supported Python versions
 ```
 
+`examples/sample_topology.json` is an anonymized fixture built with the same
+function as live output. It uses RFC 5737 documentation addresses and invented
+MAC addresses. The static site loads a copy from `site/sample_topology.json`.
+
 ## Installation
 
 Requires Python 3.10+ and no third-party runtime dependencies.
@@ -56,6 +60,18 @@ python -m tracetopt export-pt --topology lab_output/topology.json --out-dir lab_
 python -m tracetopt refine --topology lab_output/topology.json --out-dir lab_output --no-llm
 ```
 
+Commands:
+
+| Command | Purpose |
+| --- | --- |
+| `discover` | Read interfaces, routes, neighbours and bounded traceroute hops into `discovery.json` |
+| `build` | Turn `discovery.json` into `topology.json`, IOS snippets and `topology_report.md` |
+| `ios` | Regenerate `ios_configs/` from an existing `topology.json` |
+| `validate` | Check a topology with bounded ICMP probes and route/graph checks, then write `validation.json` |
+| `export-pt` | Write `pt_wiring_manifest.json` and `pt_script_commands.txt` |
+| `refine` | Propose models, cables, layout and IOS comments; write `refined_topology.json` |
+| `all` | Run discovery, build, validation, export and optional refinement in one pass |
+
 Useful flags:
 
 - `--platform linux|windows` overrides command syntax (helpful when generating
@@ -73,7 +89,7 @@ Useful flags:
 | `discovery.json` | Raw observations with host/platform metadata |
 | `topology.json` | Nodes, links, confidence blocks, `pt_mapping`, route/trace observations |
 | `validation.json` | Checks, discrepancies and bounded reachability results |
-| `report.md` | Human-readable Markdown report |
+| `topology_report.md` | Human-readable Markdown report with the validation results |
 | `ios_configs/<node_id>.cfg`, `ios_configs/all.cfg` | Starter Cisco IOS snippets |
 | `pt_wiring_manifest.json` | Devices, ports, cables, evidence and layout metadata |
 | `pt_script_commands.txt` | Annotated placement, cabling and CLI steps |

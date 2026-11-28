@@ -90,7 +90,7 @@ def _command_build(args: argparse.Namespace) -> int:
     out_dir = Path(args.out_dir)
     target = write_json(out_dir / "topology.json", topology)
     _write_ios(topology, out_dir)
-    write_text(out_dir / "report.md", render_report(topology))
+    write_text(out_dir / "topology_report.md", render_report(topology))
     print(
         f"Built topology with {topology['summary']['node_count']} node(s) and "
         f"{topology['summary']['link_count']} link(s) -> {target}"
@@ -170,7 +170,7 @@ def _command_all(args: argparse.Namespace) -> int:
         platform_token=platform,
     )
     write_json(out_dir / "validation.json", validation.to_dict())
-    write_text(out_dir / "report.md", render_report(topology, validation.to_dict()))
+    write_text(out_dir / "topology_report.md", render_report(topology, validation.to_dict()))
     _write_exports(topology, out_dir)
     if args.refine:
         _write_refinement(topology, out_dir, llm_enabled=not args.no_llm)
@@ -198,7 +198,7 @@ def build_parser() -> argparse.ArgumentParser:
     _add_runner_args(p_discover)
     p_discover.set_defaults(func=_command_discover)
 
-    p_build = sub.add_parser("build", help="build topology.json, IOS snippets and report.md")
+    p_build = sub.add_parser("build", help="build topology.json, IOS snippets and topology_report.md")
     p_build.add_argument("--discovery", default="discovery.json")
     p_build.add_argument("--out-dir", default=str(DEFAULT_OUT_DIR))
     p_build.add_argument("--oui-file", help="user-supplied OUI JSON mapping")

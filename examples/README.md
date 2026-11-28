@@ -18,7 +18,7 @@ inside the published folder.
 | `discovery.example.json` | Raw discovery observations |
 | `topology.example.json` | Confidence-scored graph with `pt_mapping` |
 | `validation.example.json` | Checks, discrepancies and bounded ICMP results |
-| `report.example.md` | Markdown report with the validation section |
+| `topology_report.example.md` | Markdown report with the validation section |
 | `ios_configs.example.cfg` | All generated IOS snippets concatenated |
 | `pt_wiring_manifest.example.json` | Packet Tracer devices, ports and cables |
 | `pt_script_commands.example.txt` | Annotated placement/cabling/CLI instructions |
