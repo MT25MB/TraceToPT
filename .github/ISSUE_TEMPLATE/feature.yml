@@ -1,0 +1,42 @@
+name: Feature request
+description: Suggest a change to discovery, validation, export, or refinement
+title: "[Feature]: "
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem
+      description: What task is hard or impossible today?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposal
+      description: Describe the behavior you want and where it belongs
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - Discovery
+        - Validation
+        - IOS generation
+        - Exporters
+        - Refinement
+        - Site or docs
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives
+      description: What have you tried instead?
+  - type: textarea
+    id: scope
+    attributes:
+      label: Scope
+      description: Name the files or modules you expect to change, if known
