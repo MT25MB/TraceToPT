@@ -632,6 +632,27 @@ def test_raw_telemetry_block_is_preserved(topology):
     assert refined["source"] == graph["source"]
 
 
+def test_llm_mode_preserves_confidence_values(topology):
+    target = next(n for n in topology["nodes"] if node_needs_refinement(n))
+    proposal = {
+        "nodes": {
+            target["id"]: {
+                "pt_model": "Server-PT",
+                "ios_comment": "! REVIEW: confirm the device before applying",
+            }
+        },
+        "links": {},
+        "positions": {},
+    }
+    refined = refine_topology(topology, client=FakeClient(proposal))
+    assert refined["refinement_meta"]["mode"] == "llm"
+    assert refined["source"] == topology["source"]
+    for original, updated in zip(topology["nodes"], refined["nodes"]):
+        assert updated["confidence"] == original["confidence"]
+    for original, updated in zip(topology["links"], refined["links"]):
+        assert updated["confidence"] == original["confidence"]
+
+
 def test_sample_fixture_refines_offline():
     root = Path(__file__).resolve().parents[1]
     graph = json.loads((root / "examples" / "sample_topology.json").read_text(encoding="utf-8"))
