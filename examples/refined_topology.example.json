@@ -1,0 +1,703 @@
+{
+  "generated_at": "2026-01-01T00:00:00+00:00",
+  "links": [
+    {
+      "confidence": {
+        "level": "medium",
+        "reasons": [
+          "evidence: traceroute:8.8.8.8:ttl1->2"
+        ],
+        "score": 0.65
+      },
+      "evidence": [
+        "traceroute:8.8.8.8:ttl1->2"
+      ],
+      "id": "link_node_ip_10_0_0_1__node_mac_001b21112233",
+      "inferred": {
+        "cable_type": {
+          "confidence": 0.65,
+          "rationale": [
+            "router-to-router L3 path; set clock rate on the DCE end in Packet Tracer"
+          ],
+          "source": "rules",
+          "value": "Serial DCE"
+        }
+      },
+      "source": "node_ip_10_0_0_1",
+      "target": "node_mac_001b21112233",
+      "type": "l3"
+    },
+    {
+      "confidence": {
+        "level": "medium",
+        "reasons": [
+          "evidence: route:10.10.10.0/24"
+        ],
+        "score": 0.7
+      },
+      "evidence": [
+        "route:10.10.10.0/24"
+      ],
+      "id": "link_node_ip_192_168_1_254__node_local",
+      "inferred": {
+        "cable_type": {
+          "confidence": 0.7,
+          "rationale": [
+            "traceroute-only path; no physical cable was observed"
+          ],
+          "source": "rules",
+          "value": "Logical L3 (no physical cable)"
+        }
+      },
+      "source": "node_ip_192_168_1_254",
+      "target": "node_local",
+      "type": "l3"
+    },
+    {
+      "confidence": {
+        "level": "medium",
+        "reasons": [
+          "evidence: arp"
+        ],
+        "score": 0.8
+      },
+      "evidence": [
+        "arp"
+      ],
+      "id": "link_node_local__node_mac_001a4b445566",
+      "inferred": {
+        "cable_type": {
+          "confidence": 0.8,
+          "rationale": [
+            "Packet Tracer often needs crossover between like device classes"
+          ],
+          "source": "rules",
+          "value": "Copper Crossover"
+        }
+      },
+      "source": "node_local",
+      "target": "node_mac_001a4b445566",
+      "type": "ethernet"
+    },
+    {
+      "confidence": {
+        "level": "high",
+        "reasons": [
+          "evidence: arp",
+          "evidence: route:default"
+        ],
+        "score": 0.94
+      },
+      "evidence": [
+        "arp",
+        "route:default"
+      ],
+      "id": "link_node_local__node_mac_001b21112233",
+      "source": "node_local",
+      "target": "node_mac_001b21112233",
+      "type": "ethernet"
+    },
+    {
+      "confidence": {
+        "level": "medium",
+        "reasons": [
+          "evidence: arp"
+        ],
+        "score": 0.8
+      },
+      "evidence": [
+        "arp"
+      ],
+      "id": "link_node_local__node_mac_001e13aabbcc",
+      "inferred": {
+        "cable_type": {
+          "confidence": 0.8,
+          "rationale": [
+            "observed ARP link between different device classes"
+          ],
+          "source": "rules",
+          "value": "Copper Straight-Through"
+        }
+      },
+      "source": "node_local",
+      "target": "node_mac_001e13aabbcc",
+      "type": "ethernet"
+    }
+  ],
+  "nodes": [
+    {
+      "addresses": [
+        "10.0.0.1"
+      ],
+      "confidence": {
+        "level": "low",
+        "reasons": [
+          "IP observed at TTL 2 during traceroute to 8.8.8.8",
+          "device identity and vendor are unverified"
+        ],
+        "score": 0.55
+      },
+      "evidence": [
+        "traceroute:8.8.8.8:ttl2"
+      ],
+      "id": "node_ip_10_0_0_1",
+      "inferred": {
+        "canvas_position": {
+          "confidence": 0.75,
+          "rationale": [
+            "tier layout grouped by role",
+            "schematic, not physical placement"
+          ],
+          "source": "rules",
+          "value": {
+            "tier": 3,
+            "x": 480,
+            "y": 600
+          }
+        },
+        "ios_comment": {
+          "confidence": 0.55,
+          "rationale": [
+            "generated from confidence level, role and OUI evidence"
+          ],
+          "source": "rules",
+          "value": "! REVIEW: low-confidence inference (0.55); verify with CDP/LLDP or a physical trace\n! REVIEW: hop identity was inferred, not inventoried; confirm the device and interface\n! REVIEW: no OUI vendor matched; device model is a placeholder"
+        },
+        "pt_model": {
+          "confidence": 0.55,
+          "rationale": [
+            "next-hop/traceroute role implies a router"
+          ],
+          "source": "rules",
+          "value": "2911"
+        }
+      },
+      "label": "hop 10.0.0.1",
+      "mac": null,
+      "pt_mapping": {
+        "device_type": "router",
+        "interface_hint": "GigabitEthernet0/0",
+        "pt_model": "2911",
+        "rationale": [
+          "role 'l3_hop' implies a layer-3 device",
+          "OUI hints are indicative only, not a device inventory"
+        ],
+        "role": "l3_hop",
+        "simulation_only": true
+      },
+      "role": "l3_hop",
+      "vendor_hint": {
+        "device_type": null,
+        "prefix": null,
+        "role_hint": null,
+        "source": "none",
+        "vendor": null
+      }
+    },
+    {
+      "addresses": [
+        "192.168.1.254"
+      ],
+      "confidence": {
+        "level": "medium",
+        "reasons": [
+          "next hop for 10.10.10.0/24 observed in routing table"
+        ],
+        "score": 0.7
+      },
+      "evidence": [
+        "route:10.10.10.0/24"
+      ],
+      "id": "node_ip_192_168_1_254",
+      "inferred": {
+        "canvas_position": {
+          "confidence": 0.75,
+          "rationale": [
+            "tier layout grouped by role",
+            "schematic, not physical placement"
+          ],
+          "source": "rules",
+          "value": {
+            "tier": 2,
+            "x": 600,
+            "y": 440
+          }
+        },
+        "ios_comment": {
+          "confidence": 0.7,
+          "rationale": [
+            "generated from confidence level, role and OUI evidence"
+          ],
+          "source": "rules",
+          "value": "! REVIEW: hop identity was inferred, not inventoried; confirm the device and interface\n! REVIEW: no OUI vendor matched; device model is a placeholder"
+        },
+        "pt_model": {
+          "confidence": 0.7,
+          "rationale": [
+            "next-hop/traceroute role implies a router"
+          ],
+          "source": "rules",
+          "value": "2911"
+        }
+      },
+      "label": "next-hop 192.168.1.254",
+      "mac": null,
+      "pt_mapping": {
+        "device_type": "router",
+        "interface_hint": "GigabitEthernet0/0",
+        "pt_model": "2911",
+        "rationale": [
+          "role 'route_next_hop' implies a layer-3 device",
+          "OUI hints are indicative only, not a device inventory"
+        ],
+        "role": "route_next_hop",
+        "simulation_only": true
+      },
+      "role": "route_next_hop",
+      "vendor_hint": {
+        "device_type": null,
+        "prefix": null,
+        "role_hint": null,
+        "source": "none",
+        "vendor": null
+      }
+    },
+    {
+      "addresses": [
+        "8.8.8.8"
+      ],
+      "confidence": {
+        "level": "medium",
+        "reasons": [
+          "IP observed at TTL 4 during traceroute to 8.8.8.8",
+          "device identity and vendor are unverified",
+          "hop matches the traceroute destination"
+        ],
+        "score": 0.6
+      },
+      "evidence": [
+        "traceroute:8.8.8.8:ttl4"
+      ],
+      "id": "node_ip_8_8_8_8",
+      "inferred": {
+        "canvas_position": {
+          "confidence": 0.75,
+          "rationale": [
+            "tier layout grouped by role",
+            "schematic, not physical placement"
+          ],
+          "source": "rules",
+          "value": {
+            "tier": 3,
+            "x": 720,
+            "y": 600
+          }
+        },
+        "ios_comment": {
+          "confidence": 0.6,
+          "rationale": [
+            "generated from confidence level, role and OUI evidence"
+          ],
+          "source": "rules",
+          "value": "! REVIEW: hop identity was inferred, not inventoried; confirm the device and interface\n! REVIEW: no OUI vendor matched; device model is a placeholder"
+        },
+        "pt_model": {
+          "confidence": 0.6,
+          "rationale": [
+            "next-hop/traceroute role implies a router"
+          ],
+          "source": "rules",
+          "value": "2911"
+        }
+      },
+      "label": "hop 8.8.8.8",
+      "mac": null,
+      "pt_mapping": {
+        "device_type": "router",
+        "interface_hint": "GigabitEthernet0/0",
+        "pt_model": "2911",
+        "rationale": [
+          "role 'l3_hop' implies a layer-3 device",
+          "OUI hints are indicative only, not a device inventory"
+        ],
+        "role": "l3_hop",
+        "simulation_only": true
+      },
+      "role": "l3_hop",
+      "vendor_hint": {
+        "device_type": null,
+        "prefix": null,
+        "role_hint": null,
+        "source": "none",
+        "vendor": null
+      }
+    },
+    {
+      "addresses": [
+        "127.0.0.1/8",
+        "192.168.1.10/24"
+      ],
+      "confidence": {
+        "level": "high",
+        "reasons": [
+          "observed directly through local interface enumeration"
+        ],
+        "score": 1.0
+      },
+      "evidence": [
+        "interface:local"
+      ],
+      "id": "node_local",
+      "label": "lab-host (local host)",
+      "mac": "00:0c:29:aa:bb:cc",
+      "pt_mapping": {
+        "device_type": "pc",
+        "interface_hint": "FastEthernet0",
+        "pt_model": "PC-PT",
+        "rationale": [
+          "local host is represented as an end device in Packet Tracer",
+          "OUI hints are indicative only, not a device inventory"
+        ],
+        "role": "host",
+        "simulation_only": true
+      },
+      "role": "host",
+      "vendor_hint": {
+        "device_type": "server",
+        "prefix": "00:0C:29",
+        "role_hint": "virtual-machine",
+        "source": "user-supplied",
+        "vendor": "VMware"
+      }
+    },
+    {
+      "addresses": [
+        "192.168.1.50"
+      ],
+      "confidence": {
+        "level": "medium",
+        "reasons": [
+          "resolved in ARP/neighbour cache (same broadcast domain)",
+          "OUI suggests vendor Apple (endpoint)"
+        ],
+        "score": 0.82
+      },
+      "evidence": [
+        "arp"
+      ],
+      "id": "node_mac_001a4b445566",
+      "inferred": {
+        "canvas_position": {
+          "confidence": 0.75,
+          "rationale": [
+            "tier layout grouped by role",
+            "schematic, not physical placement"
+          ],
+          "source": "rules",
+          "value": {
+            "tier": 1,
+            "x": 480,
+            "y": 280
+          }
+        },
+        "ios_comment": {
+          "confidence": 0.82,
+          "rationale": [
+            "generated from confidence level, role and OUI evidence"
+          ],
+          "source": "rules",
+          "value": "! VERIFY: starter configuration; review addresses and interface numbers"
+        },
+        "pt_model": {
+          "confidence": 0.82,
+          "rationale": [
+            "OUI role hint 'endpoint' suggests an endpoint"
+          ],
+          "source": "rules",
+          "value": "PC-PT"
+        }
+      },
+      "label": "neighbor 192.168.1.50",
+      "mac": "00:1a:4b:44:55:66",
+      "pt_mapping": {
+        "device_type": "pc",
+        "interface_hint": "FastEthernet0",
+        "pt_model": "PC-PT",
+        "rationale": [
+          "OUI vendor 'Apple' hints at pc",
+          "OUI hints are indicative only, not a device inventory"
+        ],
+        "role": "l2_neighbor",
+        "simulation_only": true
+      },
+      "role": "l2_neighbor",
+      "vendor_hint": {
+        "device_type": "pc",
+        "prefix": "00:1A:4B",
+        "role_hint": "endpoint",
+        "source": "user-supplied",
+        "vendor": "Apple"
+      }
+    },
+    {
+      "addresses": [
+        "192.168.1.1"
+      ],
+      "confidence": {
+        "level": "high",
+        "reasons": [
+          "default route via next hop observed in routing table",
+          "next hop resolved in ARP/neighbour cache",
+          "OUI suggests vendor Cisco Systems (network-equipment)"
+        ],
+        "score": 0.99
+      },
+      "evidence": [
+        "arp",
+        "route:default",
+        "traceroute:192.168.1.1:ttl1",
+        "traceroute:8.8.8.8:ttl1"
+      ],
+      "id": "node_mac_001b21112233",
+      "label": "gateway 192.168.1.1",
+      "mac": "00:1b:21:11:22:33",
+      "pt_mapping": {
+        "device_type": "router",
+        "interface_hint": "GigabitEthernet0/0",
+        "pt_model": "2911",
+        "rationale": [
+          "role 'gateway' implies a layer-3 device",
+          "OUI hints are indicative only, not a device inventory"
+        ],
+        "role": "gateway",
+        "simulation_only": true
+      },
+      "role": "gateway",
+      "vendor_hint": {
+        "device_type": "router",
+        "prefix": "00:1B:21",
+        "role_hint": "network-equipment",
+        "source": "user-supplied",
+        "vendor": "Cisco Systems"
+      }
+    },
+    {
+      "addresses": [
+        "192.168.1.254"
+      ],
+      "confidence": {
+        "level": "high",
+        "reasons": [
+          "resolved in ARP/neighbour cache (same broadcast domain)",
+          "OUI suggests vendor Cisco Systems (network-equipment)",
+          "neighbour state REACHABLE"
+        ],
+        "score": 0.85
+      },
+      "evidence": [
+        "arp"
+      ],
+      "id": "node_mac_001e13aabbcc",
+      "inferred": {
+        "canvas_position": {
+          "confidence": 0.75,
+          "rationale": [
+            "tier layout grouped by role",
+            "schematic, not physical placement"
+          ],
+          "source": "rules",
+          "value": {
+            "tier": 1,
+            "x": 720,
+            "y": 280
+          }
+        },
+        "ios_comment": {
+          "confidence": 0.85,
+          "rationale": [
+            "generated from confidence level, role and OUI evidence"
+          ],
+          "source": "rules",
+          "value": "! VERIFY: starter configuration; review addresses and interface numbers"
+        },
+        "pt_model": {
+          "confidence": 0.85,
+          "rationale": [
+            "OUI suggests network equipment on an L2 link"
+          ],
+          "source": "rules",
+          "value": "2960-24TT"
+        }
+      },
+      "label": "neighbor 192.168.1.254",
+      "mac": "00:1e:13:aa:bb:cc",
+      "pt_mapping": {
+        "device_type": "router",
+        "interface_hint": "GigabitEthernet0/0",
+        "pt_model": "2911",
+        "rationale": [
+          "OUI vendor 'Cisco Systems' hints at router",
+          "OUI hints are indicative only, not a device inventory"
+        ],
+        "role": "l2_neighbor",
+        "simulation_only": true
+      },
+      "role": "l2_neighbor",
+      "vendor_hint": {
+        "device_type": "router",
+        "prefix": "00:1E:13",
+        "role_hint": "network-equipment",
+        "source": "user-supplied",
+        "vendor": "Cisco Systems"
+      }
+    }
+  ],
+  "refinement_meta": {
+    "llm_endpoint_configured": false,
+    "llm_proposals_applied": 0,
+    "llm_validation": null,
+    "mode": "rules",
+    "model": null,
+    "note": "All values under 'inferred' are proposals, not telemetry. Raw source and original node/link fields are preserved unchanged. Schematic positions do not represent physical placement.",
+    "proposal_count": 19,
+    "raw_topology_sha256": "4d21e49caf0c34780c25828d6fc65f99796a2590d05f5fb91c61f5f18f5448d6",
+    "schema_version": "1.0",
+    "targets": {
+      "links": [
+        "link_node_ip_10_0_0_1__node_mac_001b21112233",
+        "link_node_ip_192_168_1_254__node_local",
+        "link_node_local__node_mac_001a4b445566",
+        "link_node_local__node_mac_001e13aabbcc"
+      ],
+      "nodes": [
+        "node_ip_10_0_0_1",
+        "node_ip_192_168_1_254",
+        "node_ip_8_8_8_8",
+        "node_mac_001a4b445566",
+        "node_mac_001e13aabbcc"
+      ]
+    },
+    "warnings": [
+      "No LLM endpoint configured; deterministic rules used"
+    ]
+  },
+  "schema_version": "1.0",
+  "source": {
+    "host": {
+      "hostname": "lab-host",
+      "platform": "linux",
+      "python_version": "3.11.9"
+    },
+    "interfaces": [
+      {
+        "addresses": [
+          "127.0.0.1/8"
+        ],
+        "mac": null,
+        "mtu": 65536,
+        "name": "lo",
+        "oper_state": "UNKNOWN"
+      },
+      {
+        "addresses": [
+          "192.168.1.10/24"
+        ],
+        "mac": "00:0c:29:aa:bb:cc",
+        "mtu": 1500,
+        "name": "eth0",
+        "oper_state": "UP"
+      }
+    ],
+    "routes": [
+      {
+        "destination": "0.0.0.0/0",
+        "dev": "eth0",
+        "metric": 100,
+        "protocol": "static",
+        "scope": "global",
+        "via": "192.168.1.1"
+      },
+      {
+        "destination": "192.168.1.0/24",
+        "dev": "eth0",
+        "metric": 0,
+        "protocol": "kernel",
+        "scope": "link",
+        "via": null
+      },
+      {
+        "destination": "10.10.10.0/24",
+        "dev": "eth0",
+        "metric": 0,
+        "protocol": "static",
+        "scope": "global",
+        "via": "192.168.1.254"
+      }
+    ],
+    "trace_hops": [
+      {
+        "hops": [
+          {
+            "address": "192.168.1.1",
+            "name": null,
+            "rtt_ms": 1.123,
+            "ttl": 1
+          }
+        ],
+        "target": "192.168.1.1"
+      },
+      {
+        "hops": [
+          {
+            "address": "192.168.1.1",
+            "name": null,
+            "rtt_ms": 1.2,
+            "ttl": 1
+          },
+          {
+            "address": "10.0.0.1",
+            "name": null,
+            "rtt_ms": 4.5,
+            "ttl": 2
+          },
+          {
+            "address": null,
+            "name": null,
+            "rtt_ms": null,
+            "ttl": 3
+          },
+          {
+            "address": "8.8.8.8",
+            "name": null,
+            "rtt_ms": 12.3,
+            "ttl": 4
+          }
+        ],
+        "target": "8.8.8.8"
+      }
+    ],
+    "traces": [
+      {
+        "command": "traceroute -n -w 1 -q 1 -m 8 192.168.1.1",
+        "completed": true,
+        "error": null,
+        "target": "192.168.1.1"
+      },
+      {
+        "command": "traceroute -n -w 1 -q 1 -m 8 8.8.8.8",
+        "completed": true,
+        "error": null,
+        "target": "8.8.8.8"
+      }
+    ]
+  },
+  "summary": {
+    "average_confidence": 0.79,
+    "gateway_count": 1,
+    "link_count": 5,
+    "node_count": 7
+  },
+  "warnings": [
+    "Traceroute to 8.8.8.8 had 1 unnumbered hop(s); ICMP filtering or load balancing may hide intermediate routers."
+  ]
+}

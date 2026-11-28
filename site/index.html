@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>TraceToPT</title>
+  <meta name="description" content="Read-only host network discovery exported as Cisco Packet Tracer planning files.">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="wrap topbar-inner">
+      <a class="brand" href="#top">TraceToPT</a>
+      <nav aria-label="Sections">
+        <a href="#overview">Overview</a>
+        <a href="#how-it-works">How it works</a>
+        <a href="#boundaries">Boundaries</a>
+        <a href="#preview">Preview</a>
+        <a href="#cli">CLI</a>
+      </nav>
+      <a class="repo-link" href="https://github.com/MT25MB/TraceToPT">GitHub <span aria-hidden="true">&#8599;</span></a>
+    </div>
+  </header>
+
+  <main id="top">
+    <section class="hero wrap" aria-labelledby="hero-title">
+      <p class="eyebrow">Read-only discovery / Packet Tracer export</p>
+      <h1 id="hero-title">TraceToPT</h1>
+      <p class="lede">Collect what one host can see without changing the network, then write it out as a topology you can rebuild in Cisco Packet Tracer.</p>
+      <p class="meta">Python 3.10+ &middot; standard library only &middot; MIT</p>
+      <div class="flow" aria-label="Processing steps">
+        <div class="flow-row"><span class="flow-key">01 input</span><span class="flow-val">interfaces, routes, ARP, bounded traceroute</span></div>
+        <div class="flow-row"><span class="flow-key">02 output</span><span class="flow-val">topology.json with confidence and pt_mapping</span></div>
+        <div class="flow-row"><span class="flow-key">03 checks</span><span class="flow-val">one ICMP probe per address, route and graph diffs</span></div>
+        <div class="flow-row"><span class="flow-key">04 lab</span><span class="flow-val">wiring manifest and annotated IOS commands</span></div>
+      </div>
+      <p class="hero-actions">
+        <a class="button" href="#cli">Run it</a>
+        <a class="text-link" href="https://github.com/MT25MB/TraceToPT">Source and issues <span aria-hidden="true">&#8599;</span></a>
+      </p>
+    </section>
+
+    <section id="overview" class="section wrap" aria-labelledby="overview-title">
+      <h2 id="overview-title">Overview</h2>
+      <p>TraceToPT runs on one machine. It reads local IPv4 interfaces, the routing table, the neighbor cache, and a traceroute capped at eight hops. Those observations become a graph with a confidence score and a list of reasons on every node and link.</p>
+      <p>The tool also writes starter Cisco IOS text, a Markdown report, and two Packet Tracer planning files. A separate validation pass probes each observed address once and reports gaps between routes and the graph.</p>
+      <p>No command in the discovery stage changes host or network state. There is no packet capture, SNMP query, or CDP/LLDP read.</p>
+    </section>
+
+    <section id="how-it-works" class="section wrap" aria-labelledby="how-title">
+      <h2 id="how-title">How it works</h2>
+      <ol class="steps">
+        <li><span class="step-no">01</span><div><h3>Discover</h3><p>Read interfaces, routes, neighbors, and hops with a timeout on each command. Failed commands become warnings instead of invented data.</p></div></li>
+        <li><span class="step-no">02</span><div><h3>Build</h3><p>Join the observations into nodes and links. Every claim keeps its evidence and a score from 0 to 1.</p></div></li>
+        <li><span class="step-no">03</span><div><h3>Validate</h3><p>Probe each address once, then check for missing next hops, missing gateways, and hops absent from the graph.</p></div></li>
+        <li><span class="step-no">04</span><div><h3>Export</h3><p>Write a wiring manifest and annotated setup commands. Recreate the devices and cables in Packet Tracer by hand.</p></div></li>
+        <li><span class="step-no">05</span><div><h3>Refine, if you want it</h3><p>Propose device models, cable types, layout positions, and IOS comments. Proposals sit under <code>inferred</code>; the raw telemetry is left alone.</p></div></li>
+      </ol>
+    </section>
+
+    <section id="boundaries" class="section wrap" aria-labelledby="boundaries-title">
+      <h2 id="boundaries-title">Telemetry and simulation boundaries</h2>
+      <p>The graph is a hypothesis built from one host's view. It is useful for planning a lab, not for describing a whole network.</p>
+      <div class="columns">
+        <div class="column">
+          <h3>What the host reports</h3>
+          <p>Interfaces and routes come from the local operating system. ARP entries cover only the same broadcast domain, so devices behind a router do not appear there.</p>
+          <p>Traceroute shows IP hops, not cabling. NAT, tunnels, load balancing, and filtered ICMP can change the path you see or hide hops entirely.</p>
+          <p>A MAC prefix points to a vendor allocation. It does not identify a device model or a network role.</p>
+          <p>One ICMP probe says an address answered at that moment. A failed probe is logged as a discrepancy, not as proof that a device is down.</p>
+        </div>
+        <div class="column">
+          <h3>What Packet Tracer shows</h3>
+          <p>Packet Tracer has no supported import format for these files. Devices, cables, and CLI text are applied by hand in the GUI.</p>
+          <p>Models such as 2911 and 2960-24TT are placeholders. Module slots and IOS images differ from real hardware.</p>
+          <p>The generated CLI is a starting point. It does not contain a VLAN plan, authentication, routing protocols, or your addressing scheme.</p>
+          <p>The simulator does not reproduce real ARP timing, CPU load, or ICMP behavior. Treat the lab as a teaching model.</p>
+        </div>
+      </div>
+      <p class="note"><span class="note-label">Boundary</span> Confidence scores separate direct observations from guesses. Refinement never overwrites raw telemetry, and every inferred field records where it came from.</p>
+    </section>
+
+    <section id="preview" class="section wrap" aria-labelledby="preview-title">
+      <h2 id="preview-title">Sample topology</h2>
+      <p>Loaded from <code>examples/sample_topology.json</code>. The data is canned, so nothing here contacts a live network. Drag a node to move it; positions snap to a 20px grid. Select a node to see its evidence and starter IOS text.</p>
+      <div class="viewer">
+        <div class="viewer-toolbar">
+          <span id="viewer-status" role="status">Loading sample topology&hellip;</span>
+          <span class="viewer-actions">
+            <button id="viewer-reset" type="button">Reset layout</button>
+            <button id="viewer-download" type="button">Download coordinates</button>
+          </span>
+        </div>
+        <div class="viewer-body">
+          <svg id="topology-svg" viewBox="0 0 900 520" role="img" aria-label="Sample network topology">
+            <defs>
+              <pattern id="site-grid" width="20" height="20" patternUnits="userSpaceOnUse">
+                <path d="M 20 0 L 0 0 0 20" fill="none" stroke="#ECEAE3" stroke-width="1"></path>
+              </pattern>
+            </defs>
+            <rect x="0" y="0" width="2000" height="1400" fill="url(#site-grid)"></rect>
+            <g id="site-links"></g>
+            <g id="site-nodes"></g>
+          </svg>
+          <aside id="node-detail" class="node-detail" aria-live="polite">
+            <p class="muted">Select a node to see what was observed.</p>
+          </aside>
+        </div>
+      </div>
+      <p class="fineprint">Node placement is schematic. It does not describe physical location or cabling.</p>
+    </section>
+
+    <section id="cli" class="section wrap" aria-labelledby="cli-title">
+      <h2 id="cli-title">CLI</h2>
+      <p>Run from a checkout. The one-shot command writes all artifacts to one folder.</p>
+      <div class="codeblock">
+        <button class="copy" type="button" data-copy="code-install">Copy</button>
+        <pre id="code-install"><code>python -m pip install -e ".[dev]"
+python -m tracetopt all --out-dir lab_output</code></pre>
+      </div>
+      <p>Each stage can also run on its own.</p>
+      <div class="codeblock">
+        <button class="copy" type="button" data-copy="code-stages">Copy</button>
+        <pre id="code-stages"><code>python -m tracetopt discover --out discovery.json --targets 8.8.8.8
+python -m tracetopt build --discovery discovery.json --out-dir lab_output
+python -m tracetopt validate --topology lab_output/topology.json --out validation.json
+python -m tracetopt export-pt --topology lab_output/topology.json --out-dir lab_output</code></pre>
+      </div>
+      <p>Refinement is optional. Without an endpoint it uses deterministic rules; with a configured endpoint that fails, it falls back to those rules and records why.</p>
+      <div class="codeblock">
+        <button class="copy" type="button" data-copy="code-refine">Copy</button>
+        <pre id="code-refine"><code>export TRACETOPT_LLM_BASE_URL=http://localhost:11434/v1
+export TRACETOPT_LLM_MODEL=llama3.2
+python -m tracetopt refine --topology lab_output/topology.json --out-dir lab_output</code></pre>
+      </div>
+      <p class="fineprint">Use <code>--no-llm</code> to force rules. <code>--offline</code> skips the ICMP probes. See the README for hosted API variables.</p>
+
+      <h3 class="subhead">Files written</h3>
+      <table class="file-table">
+        <thead><tr><th scope="col">File</th><th scope="col">Contents</th></tr></thead>
+        <tbody>
+          <tr><td><code>discovery.json</code></td><td>Raw observations from the host</td></tr>
+          <tr><td><code>topology.json</code></td><td>Nodes, links, confidence, and pt_mapping</td></tr>
+          <tr><td><code>validation.json</code></td><td>Checks, discrepancies, probe results</td></tr>
+          <tr><td><code>report.md</code></td><td>Readable report</td></tr>
+          <tr><td><code>ios_configs/</code></td><td>Starter CLI text per node</td></tr>
+          <tr><td><code>pt_wiring_manifest.json</code></td><td>Devices, ports, and planned cables</td></tr>
+          <tr><td><code>pt_script_commands.txt</code></td><td>Annotated placement and CLI steps</td></tr>
+          <tr><td><code>refined_topology.json</code></td><td>Optional proposals under <code>inferred</code></td></tr>
+        </tbody>
+      </table>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="wrap footer-inner">
+      <span>TraceToPT &middot; MIT</span>
+      <span><a href="https://github.com/MT25MB/TraceToPT">Repository</a> &middot; <a href="https://github.com/MT25MB/TraceToPT/tree/main/examples">Sample data</a> &middot; <a href="https://github.com/MT25MB/TraceToPT/blob/main/LICENSE">License</a></span>
+    </div>
+  </footer>
+
+  <script src="config.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

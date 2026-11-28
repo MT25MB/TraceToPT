@@ -1,0 +1,319 @@
+{
+  "cables": [
+    {
+      "confidence": {
+        "level": "medium",
+        "reasons": [
+          "evidence: traceroute:8.8.8.8:ttl1->2"
+        ],
+        "score": 0.65
+      },
+      "endpoints": [
+        {
+          "device": "node_ip_10_0_0_1",
+          "port": "GigabitEthernet0/0"
+        },
+        {
+          "device": "node_mac_001b21112233",
+          "port": "GigabitEthernet0/0"
+        }
+      ],
+      "evidence": [
+        "traceroute:8.8.8.8:ttl1->2"
+      ],
+      "id": "link_node_ip_10_0_0_1__node_mac_001b21112233",
+      "type": "l3-logical"
+    },
+    {
+      "confidence": {
+        "level": "medium",
+        "reasons": [
+          "evidence: route:10.10.10.0/24"
+        ],
+        "score": 0.7
+      },
+      "endpoints": [
+        {
+          "device": "node_ip_192_168_1_254",
+          "port": "GigabitEthernet0/0"
+        },
+        {
+          "device": "node_local",
+          "port": "FastEthernet0"
+        }
+      ],
+      "evidence": [
+        "route:10.10.10.0/24"
+      ],
+      "id": "link_node_ip_192_168_1_254__node_local",
+      "type": "l3-logical"
+    },
+    {
+      "confidence": {
+        "level": "medium",
+        "reasons": [
+          "evidence: arp"
+        ],
+        "score": 0.8
+      },
+      "endpoints": [
+        {
+          "device": "node_local",
+          "port": "FastEthernet1"
+        },
+        {
+          "device": "node_mac_001a4b445566",
+          "port": "FastEthernet0"
+        }
+      ],
+      "evidence": [
+        "arp"
+      ],
+      "id": "link_node_local__node_mac_001a4b445566",
+      "type": "straight-through"
+    },
+    {
+      "confidence": {
+        "level": "high",
+        "reasons": [
+          "evidence: arp",
+          "evidence: route:default"
+        ],
+        "score": 0.94
+      },
+      "endpoints": [
+        {
+          "device": "node_local",
+          "port": "FastEthernet2"
+        },
+        {
+          "device": "node_mac_001b21112233",
+          "port": "GigabitEthernet0/1"
+        }
+      ],
+      "evidence": [
+        "arp",
+        "route:default"
+      ],
+      "id": "link_node_local__node_mac_001b21112233",
+      "type": "straight-through"
+    },
+    {
+      "confidence": {
+        "level": "medium",
+        "reasons": [
+          "evidence: arp"
+        ],
+        "score": 0.8
+      },
+      "endpoints": [
+        {
+          "device": "node_local",
+          "port": "FastEthernet3"
+        },
+        {
+          "device": "node_mac_001e13aabbcc",
+          "port": "GigabitEthernet0/0"
+        }
+      ],
+      "evidence": [
+        "arp"
+      ],
+      "id": "link_node_local__node_mac_001e13aabbcc",
+      "type": "straight-through"
+    }
+  ],
+  "devices": [
+    {
+      "confidence": {
+        "level": "low",
+        "reasons": [
+          "IP observed at TTL 2 during traceroute to 8.8.8.8",
+          "device identity and vendor are unverified"
+        ],
+        "score": 0.55
+      },
+      "default_interface": "GigabitEthernet0/0",
+      "device_type": "router",
+      "id": "node_ip_10_0_0_1",
+      "label": "hop 10.0.0.1",
+      "ports": [
+        {
+          "name": "GigabitEthernet0/0",
+          "peer": "node_mac_001b21112233",
+          "peer_port": "GigabitEthernet0/0"
+        }
+      ],
+      "pt_model": "2911",
+      "role": "l3_hop"
+    },
+    {
+      "confidence": {
+        "level": "medium",
+        "reasons": [
+          "next hop for 10.10.10.0/24 observed in routing table"
+        ],
+        "score": 0.7
+      },
+      "default_interface": "GigabitEthernet0/0",
+      "device_type": "router",
+      "id": "node_ip_192_168_1_254",
+      "label": "next-hop 192.168.1.254",
+      "ports": [
+        {
+          "name": "GigabitEthernet0/0",
+          "peer": "node_local",
+          "peer_port": "FastEthernet0"
+        }
+      ],
+      "pt_model": "2911",
+      "role": "route_next_hop"
+    },
+    {
+      "confidence": {
+        "level": "medium",
+        "reasons": [
+          "IP observed at TTL 4 during traceroute to 8.8.8.8",
+          "device identity and vendor are unverified",
+          "hop matches the traceroute destination"
+        ],
+        "score": 0.6
+      },
+      "default_interface": "GigabitEthernet0/0",
+      "device_type": "router",
+      "id": "node_ip_8_8_8_8",
+      "label": "hop 8.8.8.8",
+      "ports": [],
+      "pt_model": "2911",
+      "role": "l3_hop"
+    },
+    {
+      "confidence": {
+        "level": "high",
+        "reasons": [
+          "observed directly through local interface enumeration"
+        ],
+        "score": 1.0
+      },
+      "default_interface": "FastEthernet0",
+      "device_type": "pc",
+      "id": "node_local",
+      "label": "lab-host (local host)",
+      "ports": [
+        {
+          "name": "FastEthernet0",
+          "peer": "node_ip_192_168_1_254",
+          "peer_port": "GigabitEthernet0/0"
+        },
+        {
+          "name": "FastEthernet1",
+          "peer": "node_mac_001a4b445566",
+          "peer_port": "FastEthernet0"
+        },
+        {
+          "name": "FastEthernet2",
+          "peer": "node_mac_001b21112233",
+          "peer_port": "GigabitEthernet0/1"
+        },
+        {
+          "name": "FastEthernet3",
+          "peer": "node_mac_001e13aabbcc",
+          "peer_port": "GigabitEthernet0/0"
+        }
+      ],
+      "pt_model": "PC-PT",
+      "role": "host"
+    },
+    {
+      "confidence": {
+        "level": "medium",
+        "reasons": [
+          "resolved in ARP/neighbour cache (same broadcast domain)",
+          "OUI suggests vendor Apple (endpoint)"
+        ],
+        "score": 0.82
+      },
+      "default_interface": "FastEthernet0",
+      "device_type": "pc",
+      "id": "node_mac_001a4b445566",
+      "label": "neighbor 192.168.1.50",
+      "ports": [
+        {
+          "name": "FastEthernet0",
+          "peer": "node_local",
+          "peer_port": "FastEthernet1"
+        }
+      ],
+      "pt_model": "PC-PT",
+      "role": "l2_neighbor"
+    },
+    {
+      "confidence": {
+        "level": "high",
+        "reasons": [
+          "default route via next hop observed in routing table",
+          "next hop resolved in ARP/neighbour cache",
+          "OUI suggests vendor Cisco Systems (network-equipment)"
+        ],
+        "score": 0.99
+      },
+      "default_interface": "GigabitEthernet0/0",
+      "device_type": "router",
+      "id": "node_mac_001b21112233",
+      "label": "gateway 192.168.1.1",
+      "ports": [
+        {
+          "name": "GigabitEthernet0/0",
+          "peer": "node_ip_10_0_0_1",
+          "peer_port": "GigabitEthernet0/0"
+        },
+        {
+          "name": "GigabitEthernet0/1",
+          "peer": "node_local",
+          "peer_port": "FastEthernet2"
+        }
+      ],
+      "pt_model": "2911",
+      "role": "gateway"
+    },
+    {
+      "confidence": {
+        "level": "high",
+        "reasons": [
+          "resolved in ARP/neighbour cache (same broadcast domain)",
+          "OUI suggests vendor Cisco Systems (network-equipment)",
+          "neighbour state REACHABLE"
+        ],
+        "score": 0.85
+      },
+      "default_interface": "GigabitEthernet0/0",
+      "device_type": "router",
+      "id": "node_mac_001e13aabbcc",
+      "label": "neighbor 192.168.1.254",
+      "ports": [
+        {
+          "name": "GigabitEthernet0/0",
+          "peer": "node_local",
+          "peer_port": "FastEthernet3"
+        }
+      ],
+      "pt_model": "2911",
+      "role": "l2_neighbor"
+    }
+  ],
+  "layout": {
+    "authoritative": false,
+    "grid_px": 20,
+    "units": "svg pixels"
+  },
+  "note": "Planning artifact only: Packet Tracer has no supported import format for this manifest. Recreate devices and cables manually in the GUI.",
+  "schema_version": "1.0",
+  "source_topology_schema": "1.0",
+  "warnings": [
+    "Planning artifact only: Packet Tracer has no supported import format for this manifest. Recreate devices and cables manually in the GUI.",
+    "Port names are derived from interface hints and must be verified in Packet Tracer.",
+    "Packet Tracer models differ from real hardware; module slots and IOS images are simulated.",
+    "lab-host (local host) has 4 planned links but a PC-PT/Server-PT typically exposes one FastEthernet port; add a switch or a multi-interface router to reproduce this in Packet Tracer.",
+    "Traceroute to 8.8.8.8 had 1 unnumbered hop(s); ICMP filtering or load balancing may hide intermediate routers."
+  ]
+}

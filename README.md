@@ -1,0 +1,189 @@
+# TraceToPT
+
+TraceToPT is an open-source Python tool and interactive HTML/SVG viewer that
+turns a **bounded, read-only inspection of the host you run it on** into a
+planning artifact for Cisco Packet Tracer labs.
+
+It collects local IPv4 interfaces, the routing table, the ARP/neighbour cache
+and a small number of traceroute hops; builds a `topology.json` graph with
+per-node/per-link confidence scores and `pt_mapping` fields; generates starter
+Cisco IOS snippets and a Markdown report; validates the graph against bounded
+reachability probes and route/graph discrepancies; and exports a Packet Tracer
+wiring manifest plus annotated setup commands.
+
+> **Read this before using the output:** the topology is a *hypothesis*, not an
+> inventory. See [What discovery can and cannot see](#what-discovery-can-and-cannot-see)
+> and [Packet Tracer is a simulator](#packet-tracer-is-a-simulator).
+
+Project site: https://mt25mb.github.io/TraceToPT/ (source in [`site/`](site/README.md)).
+
+## Repository layout
+
+```
+src/tracetopt/        Python package (discovery, graph, IOS, report, validation, PT export, optional refinement)
+web/topology_viewer.html   standalone interactive HTML/SVG visualizer
+examples/             generated sample outputs (no live network required)
+tests/                deterministic unit tests with mocked subprocess output
+pyproject.toml        package metadata, CLI entry point, pytest config
+.github/workflows/ci.yml   pytest across supported Python versions
+```
+
+## Installation
+
+Requires Python 3.10+ and no third-party runtime dependencies.
+
+```bash
+python -m pip install -e ".[dev]"     # dev extra adds pytest
+```
+
+## Quickstart
+
+```bash
+# One-shot run (discovery -> graph -> IOS/report -> validation -> PT exports)
+python -m tracetopt all --out-dir lab_output
+
+# Skip live ICMP probes (fully offline validation of an existing graph)
+python -m tracetopt all --out-dir lab_output --offline
+
+# Or run the stages separately
+python -m tracetopt discover --out discovery.json --targets 8.8.8.8 --max-hops 8
+python -m tracetopt build --discovery discovery.json --out-dir lab_output
+python -m tracetopt validate --topology lab_output/topology.json --out validation.json
+python -m tracetopt export-pt --topology lab_output/topology.json --out-dir lab_output
+
+# Optional: propose PT models, cable types, tier layouts and IOS comments
+python -m tracetopt refine --topology lab_output/topology.json --out-dir lab_output --no-llm
+```
+
+Useful flags:
+
+- `--platform linux|windows` overrides command syntax (helpful when generating
+  examples on a machine whose OS differs from the target lab).
+- `--timeout SECONDS` bounds each host command (default 5s).
+- `--oui-file custom_oui.json` supplies your own OUI mapping. The bundled OUI
+  table is a small illustrative sample, **not** the IEEE registry.
+- `--coordinates coords.json` feeds exported viewer coordinates into the PT
+  wiring manifest.
+
+### Outputs
+
+| File | Purpose |
+| --- | --- |
+| `discovery.json` | Raw observations with host/platform metadata |
+| `topology.json` | Nodes, links, confidence blocks, `pt_mapping`, route/trace observations |
+| `validation.json` | Checks, discrepancies and bounded reachability results |
+| `report.md` | Human-readable Markdown report |
+| `ios_configs/<node_id>.cfg`, `ios_configs/all.cfg` | Starter Cisco IOS snippets |
+| `pt_wiring_manifest.json` | Devices, ports, cables, evidence and layout metadata |
+| `pt_script_commands.txt` | Annotated placement, cabling and CLI steps |
+| `refined_topology.json` | Optional proposals under per-node/link `inferred` blocks |
+| `refinement_report.md` | Readable summary of the proposals and their sources |
+
+### HTML viewer
+
+Open `web/topology_viewer.html` in a browser and load `topology.json` with the
+file picker. When the folder is served over HTTP(S), `topology.json` next to the
+page is loaded automatically.
+
+Features: pointer dragging with **20px grid snapping**, confidence badges,
+selectable nodes with evidence and IOS commands, **Copy IOS commands** using
+the clipboard with a manual-select fallback, keyboard selection/arrow-key
+movement, node filtering, fit-to-view, and **Export coordinates** producing
+`topology_coordinates.json`.
+
+Coordinates are schematic; they are not a physical floor plan.
+
+## Optional AI/rule refinement
+
+`refine.py` proposes improvements for low-confidence or ambiguous nodes and
+links: better `pt_model` choices, Packet Tracer `cable_type` choices, a
+role-tiered `canvas_position` layout, and starter IOS `ios_comment` lines.
+It is **opt-in** and never rewrites telemetry:
+
+- The input `source` block, node addresses/MACs/evidence/confidence, original
+  `pt_mapping`, and link evidence/confidence are copied **unchanged**.
+- Every proposal lives under a new per-node/link `inferred` block with
+  `value`, `source` (`rules` or `llm`), `confidence` and `rationale`.
+- `refinement_meta.raw_topology_sha256` lets you verify that the raw document
+  was preserved. `mode` is `rules`, `llm`, or `rules-fallback`.
+
+An OpenAI-compatible endpoint is optional. No third-party runtime dependency
+is required; requests use the standard library.
+
+```bash
+# Ollama running locally
+export TRACETOPT_LLM_BASE_URL=http://localhost:11434/v1
+export TRACETOPT_LLM_MODEL=llama3.2
+python -m tracetopt refine --topology lab_output/topology.json --out-dir lab_output
+
+# Hosted / free-tier OpenAI-compatible API
+export OPENAI_BASE_URL=https://api.example.com/v1
+export OPENAI_API_KEY=...
+export OPENAI_MODEL=your-model
+python -m tracetopt all --out-dir lab_output --refine
+```
+
+`TRACETOPT_LLM_API_KEY` and `TRACETOPT_LLM_TIMEOUT` override the aliases. If no
+endpoint is configured, is unreachable, or returns unusable JSON, the tool
+falls back to deterministic rules and records the reason in
+`refinement_meta.warnings`. `--no-llm` forces rules even when an endpoint is
+configured. LLM suggestions are validated against known node/link IDs and
+allowed model/cable enumerations; invalid fields are discarded and the rules
+baseline is retained. **Proposals are hints, not facts** — the model cannot
+see your cabling or verify device identities.
+
+## What discovery can and cannot see
+
+TraceToPT uses only read-only host commands (`ip`, `ipconfig`, `route`,
+`arp`, `traceroute`/`tracert`, `ping`). It does **not** sniff traffic in
+promiscuous mode, send SNMP queries, or read CDP/LLDP. Consequences:
+
+- **ARP reveals only same-subnet layer-2 neighbours.** Devices behind a router
+  are invisible to the ARP cache. A `00:00:00:00:00:00` or incomplete entry is
+  discarded.
+- **Traceroute shows IP paths, not cabling.** Load balancing, MPLS tunnels,
+  NAT and ICMP filtering can return inconsistent, anonymised (`*`) or
+  misleading hops. A missing hop is not proof of a missing device.
+- **The routing table is local.** It describes this host's next hops, not the
+  whole network's routing design. A default route is often the only evidence
+  for a gateway.
+- **OUI lookups are hints.** A MAC prefix identifies a vendor allocation, not
+  a device model, operating system or network role. The bundled table is
+  deliberately small; provide your own via `--oui-file` for better hints.
+- **Reachability checks are bounded.** One ICMP probe per address only tells
+  you that an address answered *at that moment*. Firewalls commonly block it,
+  so a failure is recorded as a discrepancy, not as proof the node is down.
+- **Interface numbering and subnet masks may be assumptions.** Where a prefix
+  is not observed, generated snippets use `/24` and say so explicitly.
+
+Every node and link carries a `confidence` block (`score`, `level`, `reasons`)
+so you can see which claims are strong and which are guesses. `high` ≥ 0.85,
+`medium` ≥ 0.60, `low` < 0.60.
+
+## Packet Tracer is a simulator
+
+- Packet Tracer has **no supported import API** for live-discovered topology.
+  `pt_wiring_manifest.json` and `pt_script_commands.txt` are planning artifacts
+  you recreate by hand in the GUI.
+- Device models (`2911`, `2960-24TT`, `PC-PT`, `Server-PT`, `Cloud-PT`) are
+  placeholders chosen from role hints. Real hardware and module slots differ.
+- Simulated IOS is a subset of real IOS. Some commands are unsupported in
+  certain Packet Tracer versions, and timing/ARP/ICMP behaviour is not faithful.
+- Generated configurations are **starters**. They do not encode VLAN design,
+  authentication, STP/root-bridge choices, routing protocols or your addressing
+  plan. Review every `VERIFY` and `ASSUMPTION` comment before pasting.
+- NAT, VPNs, firewalls and load balancers can hide real topology; a flat graph
+  in Packet Tracer is a teaching model, not a replication.
+
+## Tests
+
+All tests are deterministic: a fake command runner returns canned subprocess
+output, so the suite never touches a live network.
+
+```bash
+python -m pytest
+```
+
+## License
+
+MIT — see [LICENSE](LICENSE).

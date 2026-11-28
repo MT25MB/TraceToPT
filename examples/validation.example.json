@@ -1,0 +1,96 @@
+{
+  "checks": [
+    {
+      "detail": "topology structure is valid",
+      "name": "schema",
+      "status": "pass"
+    },
+    {
+      "detail": "5 link(s) checked; 0 dangling endpoint(s)",
+      "name": "graph_links",
+      "status": "pass"
+    },
+    {
+      "detail": "0 self-loop(s)",
+      "name": "graph_self_loops",
+      "status": "pass"
+    },
+    {
+      "detail": "0 route next hop(s) absent from the graph",
+      "name": "route_next_hops",
+      "status": "pass"
+    },
+    {
+      "detail": "0 route device(s) absent from observed interfaces",
+      "name": "route_devices",
+      "status": "pass"
+    },
+    {
+      "detail": "default route via 192.168.1.1; gateway node present",
+      "name": "default_gateway",
+      "status": "pass"
+    },
+    {
+      "detail": "0 traceroute hop(s) not represented as nodes",
+      "name": "traceroute_continuity",
+      "status": "pass"
+    },
+    {
+      "detail": "5 address(es) probed; 1 unreachable",
+      "name": "reachability",
+      "status": "warn"
+    }
+  ],
+  "discrepancies": [
+    {
+      "confidence": "low",
+      "detail": "10.0.0.1 did not answer a bounded ICMP probe (1 packets transmitted, 0 received, 100% packet loss)",
+      "kind": "reachability_failed",
+      "node": "node_ip_10_0_0_1"
+    }
+  ],
+  "reachability": {
+    "10.0.0.1": {
+      "address": "10.0.0.1",
+      "command": "ping -c 1 -W 1 10.0.0.1",
+      "output_excerpt": "1 packets transmitted, 0 received, 100% packet loss",
+      "reachable": false,
+      "returncode": 1
+    },
+    "192.168.1.1": {
+      "address": "192.168.1.1",
+      "command": "ping -c 1 -W 1 192.168.1.1",
+      "output_excerpt": "64 bytes from 192.168.1.1: icmp_seq=1 ttl=64 time=1.0 ms",
+      "reachable": true,
+      "returncode": 0
+    },
+    "192.168.1.254": {
+      "address": "192.168.1.254",
+      "command": "ping -c 1 -W 1 192.168.1.254",
+      "output_excerpt": "64 bytes from 192.168.1.254: icmp_seq=1 ttl=64 time=1.0 ms",
+      "reachable": true,
+      "returncode": 0
+    },
+    "192.168.1.50": {
+      "address": "192.168.1.50",
+      "command": "ping -c 1 -W 1 192.168.1.50",
+      "output_excerpt": "64 bytes from 192.168.1.50: icmp_seq=1 ttl=64 time=1.0 ms",
+      "reachable": true,
+      "returncode": 0
+    },
+    "8.8.8.8": {
+      "address": "8.8.8.8",
+      "command": "ping -c 1 -W 1 8.8.8.8",
+      "output_excerpt": "64 bytes from 8.8.8.8: icmp_seq=1 ttl=64 time=1.0 ms",
+      "reachable": true,
+      "returncode": 0
+    }
+  },
+  "schema_version": "1.0",
+  "summary": {
+    "checks": 8,
+    "discrepancies": 1,
+    "reachable": 4,
+    "unreachable": 1
+  }
+}

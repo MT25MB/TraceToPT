@@ -1,0 +1,242 @@
+==============================================================
+TraceToPT — annotated Packet Tracer setup commands
+==============================================================
+NOTICE: Packet Tracer cannot import this file automatically.
+Create the devices listed below, draw the cables, then paste each
+device's commands into its CLI (CLI tab -> enable -> configure terminal).
+All addresses, port numbers and device models are hypotheses derived
+from passive discovery. Verify them before applying.
+
+STEP 1 — DEVICES AND PLACEMENT
+--------------------------------------------------------------
+# Device: hop 10.0.0.1 | model: 2911 | role: l3_hop | confidence: 0.55 at an arbitrary position
+#   Drag a '2911' onto the workspace from the device shelf.
+#   Planned ports: GigabitEthernet0/0 -> node_mac_001b21112233:GigabitEthernet0/0
+# Device: next-hop 192.168.1.254 | model: 2911 | role: route_next_hop | confidence: 0.7 at an arbitrary position
+#   Drag a '2911' onto the workspace from the device shelf.
+#   Planned ports: GigabitEthernet0/0 -> node_local:FastEthernet0
+# Device: hop 8.8.8.8 | model: 2911 | role: l3_hop | confidence: 0.6 at an arbitrary position
+#   Drag a '2911' onto the workspace from the device shelf.
+# Device: lab-host (local host) | model: PC-PT | role: host | confidence: 1.0 at an arbitrary position
+#   Drag a 'PC-PT' onto the workspace from the device shelf.
+#   Planned ports: FastEthernet0 -> node_ip_192_168_1_254:GigabitEthernet0/0, FastEthernet1 -> node_mac_001a4b445566:FastEthernet0, FastEthernet2 -> node_mac_001b21112233:GigabitEthernet0/1, FastEthernet3 -> node_mac_001e13aabbcc:GigabitEthernet0/0
+# Device: neighbor 192.168.1.50 | model: PC-PT | role: l2_neighbor | confidence: 0.82 at an arbitrary position
+#   Drag a 'PC-PT' onto the workspace from the device shelf.
+#   Planned ports: FastEthernet0 -> node_local:FastEthernet1
+# Device: gateway 192.168.1.1 | model: 2911 | role: gateway | confidence: 0.99 at an arbitrary position
+#   Drag a '2911' onto the workspace from the device shelf.
+#   Planned ports: GigabitEthernet0/0 -> node_ip_10_0_0_1:GigabitEthernet0/0, GigabitEthernet0/1 -> node_local:FastEthernet2
+# Device: neighbor 192.168.1.254 | model: 2911 | role: l2_neighbor | confidence: 0.85 at an arbitrary position
+#   Drag a '2911' onto the workspace from the device shelf.
+#   Planned ports: GigabitEthernet0/0 -> node_local:FastEthernet3
+
+STEP 2 — CABLES (draw manually with the appropriate cable tool)
+--------------------------------------------------------------
+# CABLE link_node_ip_10_0_0_1__node_mac_001b21112233: node_ip_10_0_0_1:GigabitEthernet0/0  <-->  node_mac_001b21112233:GigabitEthernet0/0
+#   type: l3-logical | evidence: traceroute:8.8.8.8:ttl1->2 | confidence: 0.65
+#   Use a straight-through copper cable for simulated Ethernet links.
+# CABLE link_node_ip_192_168_1_254__node_local: node_ip_192_168_1_254:GigabitEthernet0/0  <-->  node_local:FastEthernet0
+#   type: l3-logical | evidence: route:10.10.10.0/24 | confidence: 0.7
+#   Use a straight-through copper cable for simulated Ethernet links.
+# CABLE link_node_local__node_mac_001a4b445566: node_local:FastEthernet1  <-->  node_mac_001a4b445566:FastEthernet0
+#   type: straight-through | evidence: arp | confidence: 0.8
+#   Use a straight-through copper cable for simulated Ethernet links.
+# CABLE link_node_local__node_mac_001b21112233: node_local:FastEthernet2  <-->  node_mac_001b21112233:GigabitEthernet0/1
+#   type: straight-through | evidence: arp, route:default | confidence: 0.94
+#   Use a straight-through copper cable for simulated Ethernet links.
+# CABLE link_node_local__node_mac_001e13aabbcc: node_local:FastEthernet3  <-->  node_mac_001e13aabbcc:GigabitEthernet0/0
+#   type: straight-through | evidence: arp | confidence: 0.8
+#   Use a straight-through copper cable for simulated Ethernet links.
+
+STEP 3 — DEVICE COMMANDS (paste into each device CLI)
+--------------------------------------------------------------
+### hop 10.0.0.1 (2911) — confidence low (0.55)
+! ==============================================================
+! TraceToPT starter configuration — REVIEW BEFORE APPLYING
+! Derived from passive discovery; interface numbers and masks are
+! assumptions, not verified device facts.
+! ==============================================================
+! Node: hop 10.0.0.1  (id: node_ip_10_0_0_1)
+! Role: l3_hop | simulated device type: router
+! Discovery confidence: low (0.55)
+!
+enable
+configure terminal
+!
+hostname TT-L3HOP-10001
+!
+interface GigabitEthernet0/0
+ description VERIFY: observed link toward gateway 192.168.1.1
+ ip address 10.0.0.1 255.255.255.0
+ ! ASSUMPTION: no prefix was observed; /24 was assumed
+ no shutdown
+!
+end
+write memory
+! End of generated snippet — verify against the real device before use.
+
+### next-hop 192.168.1.254 (2911) — confidence medium (0.7)
+! ==============================================================
+! TraceToPT starter configuration — REVIEW BEFORE APPLYING
+! Derived from passive discovery; interface numbers and masks are
+! assumptions, not verified device facts.
+! ==============================================================
+! Node: next-hop 192.168.1.254  (id: node_ip_192_168_1_254)
+! Role: route_next_hop | simulated device type: router
+! Discovery confidence: medium (0.7)
+!
+enable
+configure terminal
+!
+hostname TT-ROUTENEX-19216812
+!
+interface GigabitEthernet0/0
+ description VERIFY: observed link toward lab-host (local host)
+ ip address 192.168.1.254 255.255.255.0
+ ! ASSUMPTION: no prefix was observed; /24 was assumed
+ no shutdown
+!
+ip route 10.10.10.0 255.255.255.0 192.168.1.254  ! observed route
+end
+write memory
+! End of generated snippet — verify against the real device before use.
+
+### hop 8.8.8.8 (2911) — confidence medium (0.6)
+! ==============================================================
+! TraceToPT starter configuration — REVIEW BEFORE APPLYING
+! Derived from passive discovery; interface numbers and masks are
+! assumptions, not verified device facts.
+! ==============================================================
+! Node: hop 8.8.8.8  (id: node_ip_8_8_8_8)
+! Role: l3_hop | simulated device type: router
+! Discovery confidence: medium (0.6)
+!
+enable
+configure terminal
+!
+hostname TT-L3HOP-8888
+!
+interface GigabitEthernet0/0
+ description VERIFY: observed link
+ ip address 8.8.8.8 255.255.255.0
+ ! ASSUMPTION: no prefix was observed; /24 was assumed
+ no shutdown
+!
+end
+write memory
+! End of generated snippet — verify against the real device before use.
+
+### lab-host (local host) (PC-PT) — confidence high (1.0)
+! ==============================================================
+! TraceToPT starter configuration — REVIEW BEFORE APPLYING
+! Derived from passive discovery; interface numbers and masks are
+! assumptions, not verified device facts.
+! ==============================================================
+! Node: lab-host (local host)  (id: node_local)
+! Role: host | simulated device type: pc
+! Discovery confidence: high (1.0)
+! OUI hint: VMware (indicative only)
+!
+enable
+configure terminal
+!
+hostname TT-HOST-1270018
+!
+interface FastEthernet0
+ description VERIFY: host NIC toward gateway 192.168.1.1, neighbor 192.168.1.254, neighbor 192.168.1.50, next-hop 192.168.1.254
+ ip address 192.168.1.10 255.255.255.0
+ no shutdown
+!
+ip route 0.0.0.0 0.0.0.0 192.168.1.1  ! observed default route
+!
+end
+write memory
+! End of generated snippet — verify against the real device before use.
+
+### neighbor 192.168.1.50 (PC-PT) — confidence medium (0.82)
+! ==============================================================
+! TraceToPT starter configuration — REVIEW BEFORE APPLYING
+! Derived from passive discovery; interface numbers and masks are
+! assumptions, not verified device facts.
+! ==============================================================
+! Node: neighbor 192.168.1.50  (id: node_mac_001a4b445566)
+! Role: l2_neighbor | simulated device type: pc
+! Discovery confidence: medium (0.82)
+! OUI hint: Apple (indicative only)
+!
+enable
+configure terminal
+!
+hostname TT-L2NEIGHB-19216815
+!
+interface FastEthernet0
+ description VERIFY: host NIC toward lab-host (local host)
+ ip address 192.168.1.50 255.255.255.0
+ ! ASSUMPTION: /24 assumed from incomplete evidence
+ no shutdown
+!
+end
+write memory
+! End of generated snippet — verify against the real device before use.
+
+### gateway 192.168.1.1 (2911) — confidence high (0.99)
+! ==============================================================
+! TraceToPT starter configuration — REVIEW BEFORE APPLYING
+! Derived from passive discovery; interface numbers and masks are
+! assumptions, not verified device facts.
+! ==============================================================
+! Node: gateway 192.168.1.1  (id: node_mac_001b21112233)
+! Role: gateway | simulated device type: router
+! Discovery confidence: high (0.99)
+! OUI hint: Cisco Systems (indicative only)
+!
+enable
+configure terminal
+!
+hostname TT-GATEWAY-19216811
+!
+interface GigabitEthernet0/0
+ description VERIFY: observed link toward hop 10.0.0.1, lab-host (local host)
+ ip address 192.168.1.1 255.255.255.0
+ ! ASSUMPTION: no prefix was observed; /24 was assumed
+ no shutdown
+!
+ip route 0.0.0.0 0.0.0.0 192.168.1.1  ! observed route
+end
+write memory
+! End of generated snippet — verify against the real device before use.
+
+### neighbor 192.168.1.254 (2911) — confidence high (0.85)
+! ==============================================================
+! TraceToPT starter configuration — REVIEW BEFORE APPLYING
+! Derived from passive discovery; interface numbers and masks are
+! assumptions, not verified device facts.
+! ==============================================================
+! Node: neighbor 192.168.1.254  (id: node_mac_001e13aabbcc)
+! Role: l2_neighbor | simulated device type: router
+! Discovery confidence: high (0.85)
+! OUI hint: Cisco Systems (indicative only)
+!
+enable
+configure terminal
+!
+hostname TT-L2NEIGHB-19216812
+!
+interface GigabitEthernet0/0
+ description VERIFY: observed link toward lab-host (local host)
+ ip address 192.168.1.254 255.255.255.0
+ ! ASSUMPTION: no prefix was observed; /24 was assumed
+ no shutdown
+!
+ip route 10.10.10.0 255.255.255.0 192.168.1.254  ! observed route
+end
+write memory
+! End of generated snippet — verify against the real device before use.
+
+==============================================================
+SIMULATION LIMITS
+==============================================================
+- Packet Tracer does not reproduce real router CPU, ARP timing or ICMP behaviour exactly.
+- Some IOS commands are not implemented in every Packet Tracer version; check the CLI.
+- This topology is a hypothesis: NAT, VPNs, load balancing and filtering can hide real paths.
+- Generated configs are starters, not production or lab-validated configurations.

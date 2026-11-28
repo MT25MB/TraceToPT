@@ -1,0 +1,123 @@
+{
+  "host": {
+    "hostname": "lab-host",
+    "platform": "linux",
+    "python_version": "3.11.9"
+  },
+  "interfaces": [
+    {
+      "addresses": [
+        "127.0.0.1/8"
+      ],
+      "mac": null,
+      "mtu": 65536,
+      "name": "lo",
+      "oper_state": "UNKNOWN"
+    },
+    {
+      "addresses": [
+        "192.168.1.10/24"
+      ],
+      "mac": "00:0c:29:aa:bb:cc",
+      "mtu": 1500,
+      "name": "eth0",
+      "oper_state": "UP"
+    }
+  ],
+  "neighbors": [
+    {
+      "dev": "eth0",
+      "ipv4": "192.168.1.1",
+      "mac": "00:1b:21:11:22:33",
+      "state": "REACHABLE"
+    },
+    {
+      "dev": "eth0",
+      "ipv4": "192.168.1.50",
+      "mac": "00:1a:4b:44:55:66",
+      "state": "STALE"
+    },
+    {
+      "dev": "eth0",
+      "ipv4": "192.168.1.254",
+      "mac": "00:1e:13:aa:bb:cc",
+      "state": "REACHABLE"
+    }
+  ],
+  "routes": [
+    {
+      "destination": "0.0.0.0/0",
+      "dev": "eth0",
+      "metric": 100,
+      "protocol": "static",
+      "scope": "global",
+      "via": "192.168.1.1"
+    },
+    {
+      "destination": "192.168.1.0/24",
+      "dev": "eth0",
+      "metric": 0,
+      "protocol": "kernel",
+      "scope": "link",
+      "via": null
+    },
+    {
+      "destination": "10.10.10.0/24",
+      "dev": "eth0",
+      "metric": 0,
+      "protocol": "static",
+      "scope": "global",
+      "via": "192.168.1.254"
+    }
+  ],
+  "schema_version": "1.0",
+  "traces": [
+    {
+      "command": "traceroute -n -w 1 -q 1 -m 8 192.168.1.1",
+      "completed": true,
+      "error": null,
+      "hops": [
+        {
+          "address": "192.168.1.1",
+          "name": null,
+          "rtt_ms": 1.123,
+          "ttl": 1
+        }
+      ],
+      "target": "192.168.1.1"
+    },
+    {
+      "command": "traceroute -n -w 1 -q 1 -m 8 8.8.8.8",
+      "completed": true,
+      "error": null,
+      "hops": [
+        {
+          "address": "192.168.1.1",
+          "name": null,
+          "rtt_ms": 1.2,
+          "ttl": 1
+        },
+        {
+          "address": "10.0.0.1",
+          "name": null,
+          "rtt_ms": 4.5,
+          "ttl": 2
+        },
+        {
+          "address": null,
+          "name": null,
+          "rtt_ms": null,
+          "ttl": 3
+        },
+        {
+          "address": "8.8.8.8",
+          "name": null,
+          "rtt_ms": 12.3,
+          "ttl": 4
+        }
+      ],
+      "target": "8.8.8.8"
+    }
+  ],
+  "warnings": []
+}
