@@ -72,6 +72,30 @@ Commands:
 | `refine` | Propose models, cables, layout and IOS comments; write `refined_topology.json` |
 | `all` | Run discovery, build, validation, export and optional refinement in one pass |
 
+### Exporters
+
+Output formats live in `src/tracetopt/exporters/`. Core discovery, validation,
+and IOS generation stay independent of the writers.
+
+| Exporter | Files |
+| --- | --- |
+| `manifest` | `pt_wiring_manifest.json`, `pt_script_commands.txt` |
+| `ios-bundle` | `topology_report.md`, `ios_configs/<node_id>.ios`, `ios_configs/ios_bundle.txt` |
+| `json-bundle` | `topology.json`, `validation.json` (needs validation data) |
+
+```bash
+python -m tracetopt export --list-exporters
+python -m tracetopt export --topology lab_output/topology.json \
+    --validation lab_output/validation.json --exporters manifest,ios-bundle
+python -m tracetopt all --out-dir lab_output --exporters manifest,ios-bundle,json-bundle
+```
+
+`--exporters` takes a comma-separated list. Unknown names or exporters that
+lack required inputs are reported as skipped lines; other exporters still run.
+Third-party adapters can call `register()` or use the `tracetopt.exporters`
+entry-point group. Packet Tracer automation belongs in a separate optional
+adapter, so it cannot break a default run.
+
 Useful flags:
 
 - `--platform linux|windows` overrides command syntax (helpful when generating

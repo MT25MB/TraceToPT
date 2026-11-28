@@ -15,6 +15,8 @@ from . import __version__
 from .discovery import discover
 from .discovery.oui import load_oui_file
 from .discovery.runner import CommandRunner
+from .exporters import available_exporters, get_exporter, run_exporters
+from .exporters.base import ExportResult
 from .io_utils import read_json, write_json, write_text
 from .ios import generate_ios_configs, join_ios_configs
 from .models import Observations
@@ -37,6 +39,27 @@ def _add_runner_args(parser: argparse.ArgumentParser) -> None:
         default="auto",
         help="override the command syntax used for discovery",
     )
+
+
+def _parse_exporter_names(spec: str | None) -> list[str]:
+    if not spec:
+        return []
+    return [name.strip() for name in spec.split(",") if name.strip()]
+
+
+def _print_exporters() -> None:
+    for name in available_exporters():
+        exporter = get_exporter(name)
+        extensions = ", ".join(exporter.output_extensions)
+        print(f"{name}: {exporter.description} [{extensions}]")
+
+
+def _report_results(results: list[ExportResult]) -> None:
+    for result in results:
+        if result.skipped:
+            print(f"SKIP {result.exporter}: {result.reason}")
+        else:
+            print(f"OK {result.exporter}: {len(result.files)} file(s)")
 
 
 def _platform_token(value: str) -> str | None:
@@ -133,6 +156,22 @@ def _command_export_pt(args: argparse.Namespace) -> int:
     return 0
 
 
+def _command_export(args: argparse.Namespace) -> int:
+    if args.list_exporters:
+        _print_exporters()
+        return 0
+    context = dict(read_json(args.topology))
+    if args.validation:
+        context["_validation"] = read_json(args.validation)
+    if args.coordinates:
+        context["_coordinates"] = read_json(args.coordinates)
+    results = run_exporters(
+        _parse_exporter_names(args.exporters), context, Path(args.out_dir)
+    )
+    _report_results(results)
+    return 0
+
+
 def _command_refine(args: argparse.Namespace) -> int:
     topology = read_json(args.topology)
     out_dir = Path(args.out_dir)
@@ -147,6 +186,9 @@ def _command_refine(args: argparse.Namespace) -> int:
 
 
 def _command_all(args: argparse.Namespace) -> int:
+    if args.list_exporters:
+        _print_exporters()
+        return 0
     out_dir = Path(args.out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
     runner = CommandRunner(timeout=args.timeout)
@@ -161,8 +203,10 @@ def _command_all(args: argparse.Namespace) -> int:
     write_json(out_dir / "discovery.json", observations.to_dict())
 
     topology = build_topology(observations, oui_table=_load_oui(args.oui_file))
-    write_json(out_dir / "topology.json", topology)
-    _write_ios(topology, out_dir)
+    exporter_names = _parse_exporter_names(args.exporters)
+    if not exporter_names:
+        write_json(out_dir / "topology.json", topology)
+        _write_ios(topology, out_dir)
 
     validation = validate_topology(
         topology,
@@ -170,9 +214,14 @@ def _command_all(args: argparse.Namespace) -> int:
         perform_reachability=not args.offline,
         platform_token=platform,
     )
-    write_json(out_dir / "validation.json", validation.to_dict())
-    write_text(out_dir / "topology_report.md", render_report(topology, validation.to_dict()))
-    _write_exports(topology, out_dir)
+    if exporter_names:
+        context = dict(topology)
+        context["_validation"] = validation.to_dict()
+        _report_results(run_exporters(exporter_names, context, out_dir))
+    else:
+        write_json(out_dir / "validation.json", validation.to_dict())
+        write_text(out_dir / "topology_report.md", render_report(topology, validation.to_dict()))
+        _write_exports(topology, out_dir)
     if args.refine:
         _write_refinement(topology, out_dir, llm_enabled=not args.no_llm)
 
@@ -223,6 +272,21 @@ def build_parser() -> argparse.ArgumentParser:
     p_export.add_argument("--coordinates", help="JSON map of node id to {x, y}")
     p_export.set_defaults(func=_command_export_pt)
 
+    p_export_new = sub.add_parser("export", help="run selected topology exporters")
+    p_export_new.add_argument("--topology", default="tracetopt_output/topology.json")
+    p_export_new.add_argument("--validation", help="validation.json for the json-bundle adapter")
+    p_export_new.add_argument("--out-dir", default=str(DEFAULT_OUT_DIR))
+    p_export_new.add_argument(
+        "--exporters",
+        default="manifest,ios-bundle,json-bundle",
+        help="comma-separated exporter names",
+    )
+    p_export_new.add_argument("--coordinates", help="JSON map of node id to {x, y}")
+    p_export_new.add_argument(
+        "--list-exporters", action="store_true", help="list registered exporters and exit"
+    )
+    p_export_new.set_defaults(func=_command_export)
+
     p_refine = sub.add_parser("refine", help="propose PT models, cables, layouts and IOS comments")
     p_refine.add_argument("--topology", default="tracetopt_output/topology.json")
     p_refine.add_argument("--out-dir", default=str(DEFAULT_OUT_DIR))
@@ -238,6 +302,12 @@ def build_parser() -> argparse.ArgumentParser:
     p_all.add_argument("--offline", action="store_true", help="skip live ICMP probes")
     p_all.add_argument("--oui-file")
     p_all.add_argument("--refine", action="store_true", help="also write refinement proposals")
+    p_all.add_argument(
+        "--exporters", help="comma-separated exporter names; replaces the default artifacts"
+    )
+    p_all.add_argument(
+        "--list-exporters", action="store_true", help="list registered exporters and exit"
+    )
     p_all.add_argument("--no-llm", action="store_true", help="force deterministic rules")
     _add_runner_args(p_all)
     p_all.set_defaults(func=_command_all)
