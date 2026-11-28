@@ -116,21 +116,32 @@ export TRACETOPT_LLM_BASE_URL=http://localhost:11434/v1
 export TRACETOPT_LLM_MODEL=llama3.2
 python -m tracetopt refine --topology lab_output/topology.json --out-dir lab_output
 
-# Hosted / free-tier OpenAI-compatible API
-export OPENAI_BASE_URL=https://api.example.com/v1
-export OPENAI_API_KEY=...
-export OPENAI_MODEL=your-model
+# OpenRouter, Gemini, Groq and Cerebras work through their OpenAI-compatible APIs.
+# Set the key for the provider you use, plus a model available on that account.
+export GROQ_API_KEY=...
+export GROQ_MODEL=your-model
 python -m tracetopt all --out-dir lab_output --refine
 ```
 
-`TRACETOPT_LLM_API_KEY` and `TRACETOPT_LLM_TIMEOUT` override the aliases. If no
-endpoint is configured, is unreachable, or returns unusable JSON, the tool
-falls back to deterministic rules and records the reason in
-`refinement_meta.warnings`. `--no-llm` forces rules even when an endpoint is
-configured. LLM suggestions are validated against known node/link IDs and
-allowed model/cable enumerations; invalid fields are discarded and the rules
-baseline is retained. **Proposals are hints, not facts** — the model cannot
-see your cabling or verify device identities.
+| Provider | Key variable | Model variable | Base URL used |
+| --- | --- | --- | --- |
+| Ollama | none | `TRACETOPT_LLM_MODEL` | `TRACETOPT_LLM_BASE_URL` |
+| OpenRouter | `OPENROUTER_API_KEY` | `OPENROUTER_MODEL` | `https://openrouter.ai/api/v1` |
+| Gemini | `GEMINI_API_KEY` or `GOOGLE_API_KEY` | `GEMINI_MODEL` or `GOOGLE_MODEL` | `https://generativelanguage.googleapis.com/v1beta/openai` |
+| Groq | `GROQ_API_KEY` | `GROQ_MODEL` | `https://api.groq.com/openai/v1` |
+| Cerebras | `CEREBRAS_API_KEY` | `CEREBRAS_MODEL` | `https://api.cerebras.ai/v1` |
+
+Each provider also accepts a `*_BASE_URL` override. `TRACETOPT_*` takes
+precedence over `OPENAI_*`, which takes precedence over provider variables.
+`TRACETOPT_LLM_TIMEOUT` sets the request timeout in seconds. If no endpoint is
+configured, is unreachable, or returns unusable JSON, the tool falls back to
+deterministic rules and records the reason in `refinement_meta.warnings`.
+`--no-llm` forces rules even when an endpoint is configured.
+
+LLM suggestions are checked against known node/link IDs and the allowed
+model/cable values. Invalid fields are dropped and the rules baseline stays in
+place. Proposals are hints, not facts. The model cannot see your cabling or
+verify device identities.
 
 ## What discovery can and cannot see
 

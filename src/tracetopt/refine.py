@@ -7,7 +7,9 @@ rationale.  Original ``source``, ``evidence``, ``addresses``, ``mac``,
 ``confidence`` and ``pt_mapping`` fields are left byte-for-byte intact.
 
 An OpenAI-compatible endpoint is optional.  It is configured with environment
-variables:
+variables.  ``TRACETOPT_*`` wins, then ``OPENAI_*``, then a provider-specific
+variable.  A provider key alone selects that provider's OpenAI-compatible
+base URL; set its ``*_MODEL`` variable to a model your account can use.
 
 ==============================  =========================================
 Variable                         Meaning
@@ -18,11 +20,19 @@ TRACETOPT_LLM_MODEL              default ``llama3.2``
 TRACETOPT_LLM_TIMEOUT            seconds, default ``20``
 OPENAI_BASE_URL / OPENAI_API_KEY / OPENAI_MODEL
                                  recognised aliases
+OPENROUTER_API_KEY / OPENROUTER_MODEL
+                                 OpenRouter free and paid models
+GEMINI_API_KEY / GOOGLE_API_KEY / GEMINI_MODEL
+                                 Gemini OpenAI-compatibility endpoint
+GROQ_API_KEY / GROQ_MODEL        Groq
+CEREBRAS_API_KEY / CEREBRAS_MODEL
+                                 Cerebras
 ==============================  =========================================
 
-If no endpoint is configured, or the endpoint is unreachable, invalid, or
-returns unusable JSON, the module silently falls back to deterministic rules.
-Refinement therefore cannot break an offline pipeline.
+Each provider also accepts ``<PROVIDER>_BASE_URL`` as an override.  If no
+endpoint is configured, or the endpoint is unreachable, invalid, or returns
+unusable JSON, the module falls back to deterministic rules.  Refinement
+therefore cannot break an offline pipeline.
 """
 
 from __future__ import annotations
@@ -52,10 +62,43 @@ ALLOWED_CABLE_TYPES = (
 )
 
 _ENV_KEYS = {
-    "base_url": ("TRACETOPT_LLM_BASE_URL", "OPENAI_BASE_URL"),
-    "api_key": ("TRACETOPT_LLM_API_KEY", "OPENAI_API_KEY"),
-    "model": ("TRACETOPT_LLM_MODEL", "OPENAI_MODEL"),
+    "base_url": (
+        "TRACETOPT_LLM_BASE_URL",
+        "OPENAI_BASE_URL",
+        "OPENROUTER_BASE_URL",
+        "GEMINI_BASE_URL",
+        "GOOGLE_BASE_URL",
+        "GROQ_BASE_URL",
+        "CEREBRAS_BASE_URL",
+    ),
+    "api_key": (
+        "TRACETOPT_LLM_API_KEY",
+        "OPENAI_API_KEY",
+        "OPENROUTER_API_KEY",
+        "GEMINI_API_KEY",
+        "GOOGLE_API_KEY",
+        "GROQ_API_KEY",
+        "CEREBRAS_API_KEY",
+    ),
+    "model": (
+        "TRACETOPT_LLM_MODEL",
+        "OPENAI_MODEL",
+        "OPENROUTER_MODEL",
+        "GEMINI_MODEL",
+        "GOOGLE_MODEL",
+        "GROQ_MODEL",
+        "CEREBRAS_MODEL",
+    ),
     "timeout": ("TRACETOPT_LLM_TIMEOUT",),
+}
+
+# Provider key -> (OpenAI-compatible base URL, model variable name).
+_PROVIDER_PRESETS = {
+    "OPENROUTER_API_KEY": ("https://openrouter.ai/api/v1", "OPENROUTER_MODEL"),
+    "GEMINI_API_KEY": ("https://generativelanguage.googleapis.com/v1beta/openai", "GEMINI_MODEL"),
+    "GOOGLE_API_KEY": ("https://generativelanguage.googleapis.com/v1beta/openai", "GOOGLE_MODEL"),
+    "GROQ_API_KEY": ("https://api.groq.com/openai/v1", "GROQ_MODEL"),
+    "CEREBRAS_API_KEY": ("https://api.cerebras.ai/v1", "CEREBRAS_MODEL"),
 }
 
 
@@ -130,6 +173,12 @@ class LlmClient:
     @classmethod
     def from_env(cls) -> "LlmClient | None":
         base_url = _first_env(*_ENV_KEYS["base_url"])
+        if not base_url:
+            # A provider key is enough to select its OpenAI-compatible URL.
+            for key, (preset_url, _model_key) in _PROVIDER_PRESETS.items():
+                if _first_env(key):
+                    base_url = preset_url
+                    break
         if not base_url:
             return None
         timeout_raw = _first_env(*_ENV_KEYS["timeout"])

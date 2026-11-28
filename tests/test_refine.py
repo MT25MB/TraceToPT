@@ -22,7 +22,10 @@ from tracetopt.refine import (
     rules_layout,
     validate_refinement_proposal,
 )
+from tracetopt.discovery.runner import CommandResult
 from tracetopt.topology import validate_topology_schema
+from tracetopt.validation import validate_topology
+from tests.conftest import FakeRunner
 
 ENV_KEYS = [
     "TRACETOPT_LLM_BASE_URL",
@@ -32,6 +35,21 @@ ENV_KEYS = [
     "OPENAI_BASE_URL",
     "OPENAI_API_KEY",
     "OPENAI_MODEL",
+    "OPENROUTER_BASE_URL",
+    "OPENROUTER_API_KEY",
+    "OPENROUTER_MODEL",
+    "GEMINI_BASE_URL",
+    "GEMINI_API_KEY",
+    "GEMINI_MODEL",
+    "GOOGLE_BASE_URL",
+    "GOOGLE_API_KEY",
+    "GOOGLE_MODEL",
+    "GROQ_BASE_URL",
+    "GROQ_API_KEY",
+    "GROQ_MODEL",
+    "CEREBRAS_BASE_URL",
+    "CEREBRAS_API_KEY",
+    "CEREBRAS_MODEL",
 ]
 
 
@@ -366,3 +384,149 @@ def test_refinement_does_not_mutate_input(topology):
     before = json.dumps(topology, sort_keys=True)
     refine_topology(topology)
     assert json.dumps(topology, sort_keys=True) == before
+
+
+@pytest.mark.parametrize(
+    "key_env, model_env, expected_base",
+    [
+        ("OPENROUTER_API_KEY", "OPENROUTER_MODEL", "https://openrouter.ai/api/v1"),
+        (
+            "GEMINI_API_KEY",
+            "GEMINI_MODEL",
+            "https://generativelanguage.googleapis.com/v1beta/openai",
+        ),
+        (
+            "GOOGLE_API_KEY",
+            "GOOGLE_MODEL",
+            "https://generativelanguage.googleapis.com/v1beta/openai",
+        ),
+        ("GROQ_API_KEY", "GROQ_MODEL", "https://api.groq.com/openai/v1"),
+        ("CEREBRAS_API_KEY", "CEREBRAS_MODEL", "https://api.cerebras.ai/v1"),
+    ],
+)
+def test_provider_keys_select_openai_compatible_endpoint(
+    monkeypatch, key_env, model_env, expected_base
+):
+    monkeypatch.setenv(key_env, "provider-key")
+    monkeypatch.setenv(model_env, "provider-model")
+    client = LlmClient.from_env()
+    assert client is not None
+    assert client.base_url == expected_base
+    assert client.api_key == "provider-key"
+    assert client.model == "provider-model"
+
+
+def test_explicit_base_url_wins_over_provider_preset(monkeypatch):
+    monkeypatch.setenv("OPENAI_BASE_URL", "https://custom.example/v1")
+    monkeypatch.setenv("GROQ_API_KEY", "provider-key")
+    client = LlmClient.from_env()
+    assert client and client.base_url == "https://custom.example/v1"
+    assert client.api_key == "provider-key"
+
+
+def test_provider_key_without_model_uses_default(monkeypatch):
+    monkeypatch.setenv("CEREBRAS_API_KEY", "provider-key")
+    client = LlmClient.from_env()
+    assert client and client.model == "llama3.2"
+
+
+def test_refinement_preserves_json_schema_shape(topology):
+    refined = refine_topology(topology)
+    assert set(refined) == set(topology) | {"refinement_meta"}
+    for key, value in topology.items():
+        if key not in {"nodes", "links"}:
+            assert refined[key] == value
+    for original, updated in zip(topology["nodes"], refined["nodes"]):
+        assert set(updated) == set(original) | ({"inferred"} if "inferred" in updated else set())
+        for key, value in original.items():
+            assert updated[key] == value
+    for original, updated in zip(topology["links"], refined["links"]):
+        assert set(updated) == set(original) | ({"inferred"} if "inferred" in updated else set())
+        for key, value in original.items():
+            assert updated[key] == value
+    assert validate_topology_schema(refined) == []
+    assert json.loads(json.dumps(refined, sort_keys=True)) == refined
+
+
+def test_refinement_preserves_confidence_scores(topology):
+    refined = refine_topology(topology)
+    for original, updated in zip(topology["nodes"], refined["nodes"]):
+        assert updated["confidence"] == original["confidence"]
+    for original, updated in zip(topology["links"], refined["links"]):
+        assert updated["confidence"] == original["confidence"]
+
+
+def _gateway_reachability_graph():
+    return {
+        "schema_version": "1.0",
+        "generated_at": "fixed",
+        "warnings": [],
+        "source": {
+            "host": {},
+            "interfaces": [{"name": "eth0"}],
+            "routes": [
+                {
+                    "destination": "0.0.0.0/0",
+                    "via": "192.0.2.1",
+                    "dev": "eth0",
+                    "metric": 10,
+                }
+            ],
+            "traces": [],
+            "trace_hops": [],
+        },
+        "nodes": [
+            {
+                "id": "node_local",
+                "label": "host",
+                "role": "host",
+                "addresses": ["192.0.2.10/24"],
+                "mac": None,
+                "evidence": [],
+                "vendor_hint": {},
+                "confidence": {"score": 1.0, "level": "high", "reasons": []},
+                "pt_mapping": {
+                    "device_type": "pc",
+                    "pt_model": "PC-PT",
+                    "interface_hint": "FastEthernet0",
+                    "role": "host",
+                },
+            },
+            {
+                "id": "node_peer",
+                "label": "peer",
+                "role": "l2_neighbor",
+                "addresses": ["192.0.2.20"],
+                "mac": None,
+                "evidence": ["arp"],
+                "vendor_hint": {},
+                "confidence": {"score": 0.60, "level": "medium", "reasons": []},
+                "pt_mapping": {
+                    "device_type": "switch",
+                    "pt_model": "2960-24TT",
+                    "interface_hint": "FastEthernet0/1",
+                    "role": "l2_neighbor",
+                },
+            },
+        ],
+        "links": [],
+    }
+
+
+def test_gateway_and_reachability_discrepancies_survive_refinement():
+    graph = _gateway_reachability_graph()
+    refined = refine_topology(graph, llm_enabled=False)
+    runner = FakeRunner(
+        {
+            "ping -c 1 -W 1 192.0.2.20": CommandResult(
+                stdout="1 packets transmitted, 0 received", returncode=1
+            )
+        }
+    )
+    before = validate_topology(graph, runner=runner, platform_token="linux")
+    after = validate_topology(refined, runner=runner, platform_token="linux")
+    kinds_before = {item["kind"] for item in before.discrepancies}
+    kinds_after = {item["kind"] for item in after.discrepancies}
+    assert {"gateway_missing", "reachability_failed"} <= kinds_before
+    assert kinds_after == kinds_before
+    assert after.reachability == before.reachability
