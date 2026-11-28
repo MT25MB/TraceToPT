@@ -117,6 +117,17 @@ h3 { font-size: 17px; line-height: 1.35; margin: 0 0 10px; }
   color: var(--muted);
 }
 .viewer-actions { margin-left: auto; display: flex; gap: 8px; }
+.viewer .filebtn {
+  font: 11px var(--mono);
+  color: var(--ink);
+  background: var(--surface);
+  border: 1px solid var(--line-strong);
+  border-radius: 3px;
+  padding: 5px 9px;
+  cursor: pointer;
+}
+.viewer .filebtn:hover { background: var(--bg); }
+.viewer .filebtn input { display: none; }
 .viewer button, .copy {
   font: 11px var(--mono);
   color: var(--ink);

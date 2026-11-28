@@ -106,6 +106,8 @@ Useful flags:
 - `--platform linux|windows` overrides command syntax (helpful when generating
   examples on a machine whose OS differs from the target lab).
 - `--timeout SECONDS` bounds each host command (default 5s).
+- `--skip-trace` leaves traceroute out of discovery, including the default
+  gateway probe.
 - `--oui-file custom_oui.json` supplies your own OUI mapping. The bundled OUI
   table is a small illustrative sample, **not** the IEEE registry.
 - `--coordinates coords.json` feeds exported viewer coordinates into the PT

@@ -259,25 +259,36 @@
 
   document.getElementById("viewer-download").addEventListener("click", function () {
     if (!state.graph) return;
-    const payload = {
-      schema_version: "1.0",
-      grid_px: GRID,
-      nodes: state.nodes.reduce(function (acc, node) {
-        const point = state.positions[node.id];
-        acc[node.id] = { x: point.x, y: point.y };
-        return acc;
-      }, {})
-    };
-    const blob = new Blob([JSON.stringify(payload, null, 2) + "\n"], { type: "application/json" });
+    const updated = JSON.parse(JSON.stringify(state.graph));
+    updated.nodes.forEach(function (node) {
+      const point = state.positions[node.id];
+      node.canvas_position = { x: point.x, y: point.y };
+    });
+    const blob = new Blob([JSON.stringify(updated, null, 2) + "\n"], { type: "application/json" });
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
     link.href = url;
-    link.download = "topology_coordinates.json";
+    link.download = "topology.json";
     document.body.appendChild(link);
     link.click();
     link.remove();
     window.setTimeout(function () { URL.revokeObjectURL(url); }, 0);
-    status.textContent = "Coordinates exported";
+    status.textContent = "Exported topology.json with the current layout";
+  });
+
+  document.getElementById("viewer-file").addEventListener("change", function (event) {
+    const file = event.target.files && event.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = function () {
+      try {
+        load(JSON.parse(reader.result));
+        status.textContent = "Loaded " + file.name;
+      } catch (error) {
+        status.textContent = "Could not parse " + file.name;
+      }
+    };
+    reader.readAsText(file);
   });
 
   svg.addEventListener("click", function () {

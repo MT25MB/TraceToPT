@@ -50,6 +50,7 @@
       <h2 id="overview-title">Overview</h2>
       <p>TraceToPT runs on one machine. It reads local IPv4 interfaces, the routing table, the neighbor cache, and a traceroute capped at eight hops. Those observations become a graph with a confidence score and a list of reasons on every node and link.</p>
       <p>The tool also writes starter Cisco IOS text, a Markdown report, and two Packet Tracer planning files. A separate validation pass probes each observed address once and reports gaps between routes and the graph.</p>
+      <p><code>topology.json</code> holds the raw observations under <code>source</code>, then <code>nodes</code> and <code>links</code>. Each node and link carries a <code>confidence</code> block with a score, a level, and the reasons behind it. High means at least 0.85, medium starts at 0.60, and everything below that is low. A <code>pt_mapping</code> block gives each node a Packet Tracer model and interface hint. Warnings list evidence the tool could not collect.</p>
       <p>No command in the discovery stage changes host or network state. There is no packet capture, SNMP query, or CDP/LLDP read.</p>
     </section>
 
@@ -88,13 +89,14 @@
 
     <section id="preview" class="section wrap" aria-labelledby="preview-title">
       <h2 id="preview-title">Sample topology</h2>
-      <p>Loaded from <code>examples/sample_topology.json</code>. The data is canned, so nothing here contacts a live network. Drag a node to move it; positions snap to a 20px grid. Select a node to see its evidence and starter IOS text.</p>
+      <p>Loaded from <code>examples/sample_topology.json</code>. The data is canned, so nothing here contacts a live network. Load another <code>topology.json</code> with the file picker. Drag a node to move it; positions snap to a 20px grid. Select a node to see its evidence and starter IOS text. Export writes your layout back into <code>topology.json</code> as <code>canvas_position</code> fields.</p>
       <div class="viewer">
         <div class="viewer-toolbar">
           <span id="viewer-status" role="status">Loading sample topology&hellip;</span>
           <span class="viewer-actions">
+            <label class="filebtn">Load JSON<input id="viewer-file" type="file" accept=".json,application/json"></label>
             <button id="viewer-reset" type="button">Reset layout</button>
-            <button id="viewer-download" type="button">Download coordinates</button>
+            <button id="viewer-download" type="button">Export topology.json</button>
           </span>
         </div>
         <div class="viewer-body">
@@ -127,7 +129,7 @@ python -m tracetopt all --out-dir lab_output</code></pre>
       <p>Each stage can also run on its own.</p>
       <div class="codeblock">
         <button class="copy" type="button" data-copy="code-stages">Copy</button>
-        <pre id="code-stages"><code>python -m tracetopt discover --out discovery.json --targets 8.8.8.8
+        <pre id="code-stages"><code>python -m tracetopt discover --out discovery.json --targets 198.51.100.10
 python -m tracetopt build --discovery discovery.json --out-dir lab_output
 python -m tracetopt validate --topology lab_output/topology.json --out validation.json
 python -m tracetopt export-pt --topology lab_output/topology.json --out-dir lab_output</code></pre>
@@ -139,7 +141,18 @@ python -m tracetopt export-pt --topology lab_output/topology.json --out-dir lab_
 export TRACETOPT_LLM_MODEL=llama3.2
 python -m tracetopt refine --topology lab_output/topology.json --out-dir lab_output</code></pre>
       </div>
-      <p class="fineprint">Use <code>--no-llm</code> to force rules. <code>--offline</code> skips the ICMP probes. See the README for hosted API variables.</p>
+      <p>Exporters write the final artifacts. List them first, then pick the ones you want. <code>--strict</code> returns a non-zero exit code when validation finds discrepancies or an exporter is skipped. <code>--skip-trace</code> leaves traceroute out of discovery.</p>
+      <div class="codeblock">
+        <button class="copy" type="button" data-copy="code-exporters">Copy</button>
+        <pre id="code-exporters"><code>python -m tracetopt all --list-exporters
+python -m tracetopt all --out-dir lab_output \
+  --exporters json-bundle,ios-bundle,manifest --strict
+python -m tracetopt discover --out discovery.json --skip-trace</code></pre>
+      </div>
+      <p class="fineprint">Use <code>--no-llm</code> to force rules and <code>--offline</code> to skip ICMP probes. See the README for hosted API variables.</p>
+
+      <h3 class="subhead">Schema and artifacts</h3>
+      <p><code>topology.json</code> uses schema version 1.0. The top level holds <code>source</code>, <code>nodes</code>, <code>links</code>, <code>summary</code>, and <code>warnings</code>. Each node keeps its original addresses, MAC, evidence, and confidence. Refinement adds an <code>inferred</code> block without changing those values. <code>validation.json</code> holds checks, discrepancies, and probe results. Exporters add the IOS text and Packet Tracer planning files.</p>
 
       <h3 class="subhead">Files written</h3>
       <table class="file-table">

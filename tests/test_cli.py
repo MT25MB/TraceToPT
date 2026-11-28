@@ -131,6 +131,15 @@ def test_cli_refine_sample_fixture_uses_rules(tmp_path):
     assert (out_dir / "refinement_report.md").exists()
 
 
+def test_cli_discover_skip_trace_writes_no_hops(tmp_path, monkeypatch):
+    monkeypatch.setattr("tracetopt.cli.CommandRunner", _fake_runner_factory())
+    target = tmp_path / "discovery.json"
+    assert main(
+        ["discover", "--platform", "linux", "--skip-trace", "--out", str(target)]
+    ) == 0
+    assert read_json(target)["traces"] == []
+
+
 def test_cli_all_list_exporters_skips_network(tmp_path, monkeypatch, capsys):
     def forbidden(*args, **kwargs):
         raise AssertionError("network scan must not run for --list-exporters")

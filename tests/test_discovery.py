@@ -124,6 +124,19 @@ def test_discover_uses_only_fake_runner(observations, fake_runner):
     assert all(call[0] in {"ip", "traceroute"} for call in fake_runner.calls)
 
 
+def test_discover_skip_traces_avoids_traceroute_commands(fake_runner):
+    observations = discover(
+        fake_runner,
+        targets=["8.8.8.8"],
+        platform_token="linux",
+        hostname="lab-host",
+        skip_traces=True,
+    )
+    assert observations.traces == []
+    assert any("Traceroute skipped" in w for w in observations.warnings)
+    assert all(call[0] != "traceroute" for call in fake_runner.calls)
+
+
 def test_discover_windows_commands_use_windows_syntax():
     runner = FakeRunner(
         {

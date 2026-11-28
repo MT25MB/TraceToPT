@@ -116,6 +116,7 @@ def _command_discover(args: argparse.Namespace) -> int:
         targets=args.targets,
         max_hops=args.max_hops,
         platform_token=_platform_token(args.platform),
+        skip_traces=args.skip_trace,
     )
     target = write_json(args.out, observations.to_dict())
     print(f"Discovered {len(observations.interfaces)} interface(s), "
@@ -229,6 +230,7 @@ def _command_all(args: argparse.Namespace) -> int:
         targets=args.targets,
         max_hops=args.max_hops,
         platform_token=platform,
+        skip_traces=args.skip_trace,
     )
     write_json(out_dir / "discovery.json", observations.to_dict())
     topology = build_topology(observations, oui_table=_load_oui(args.oui_file))
@@ -277,6 +279,9 @@ def build_parser() -> argparse.ArgumentParser:
     p_discover.add_argument("--out", default="discovery.json")
     p_discover.add_argument("--targets", nargs="*", default=[], help="extra traceroute targets")
     p_discover.add_argument("--max-hops", type=int, default=8)
+    p_discover.add_argument(
+        "--skip-trace", action="store_true", help="skip traceroute discovery"
+    )
     _add_runner_args(p_discover)
     p_discover.set_defaults(func=_command_discover)
 
@@ -334,6 +339,9 @@ def build_parser() -> argparse.ArgumentParser:
     p_all.add_argument("--out-dir", default=str(DEFAULT_OUT_DIR))
     p_all.add_argument("--targets", nargs="*", default=[])
     p_all.add_argument("--max-hops", type=int, default=8)
+    p_all.add_argument(
+        "--skip-trace", action="store_true", help="skip traceroute discovery"
+    )
     p_all.add_argument("--offline", action="store_true", help="skip live ICMP probes")
     p_all.add_argument("--oui-file")
     p_all.add_argument("--refine", action="store_true", help="also write refinement proposals")

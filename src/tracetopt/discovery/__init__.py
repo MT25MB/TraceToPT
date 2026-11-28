@@ -22,6 +22,7 @@ def discover(
     max_hops: int = MAX_HOPS,
     platform_token: str | None = None,
     hostname: str | None = None,
+    skip_traces: bool = False,
 ) -> Observations:
     """Collect interfaces, routes, neighbours and bounded traces.
 
@@ -48,11 +49,14 @@ def discover(
 
     gateway = default_gateway(routes)
     trace_targets: list[str] = []
-    if gateway and gateway.via:
-        trace_targets.append(gateway.via)
-    trace_targets.extend(target for target in targets if target)
+    if not skip_traces:
+        if gateway and gateway.via:
+            trace_targets.append(gateway.via)
+        trace_targets.extend(target for target in targets if target)
 
     traces = discover_traces(runner, trace_targets, max_hops=max_hops, platform_token=os_name)
+    if skip_traces:
+        warnings.append("Traceroute skipped (--skip-trace); hops and their evidence are absent.")
     for trace in traces:
         if trace.error:
             warnings.append(f"Traceroute to {trace.target} failed: {trace.error}")
