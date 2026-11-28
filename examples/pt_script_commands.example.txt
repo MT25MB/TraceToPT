@@ -1,5 +1,5 @@
 ==============================================================
-TraceToPT — annotated Packet Tracer setup commands
+TraceToPT: annotated Packet Tracer setup commands
 ==============================================================
 NOTICE: Packet Tracer cannot import this file automatically.
 Create the devices listed below, draw the cables, then paste each
@@ -7,7 +7,7 @@ device's commands into its CLI (CLI tab -> enable -> configure terminal).
 All addresses, port numbers and device models are hypotheses derived
 from passive discovery. Verify them before applying.
 
-STEP 1 — DEVICES AND PLACEMENT
+STEP 1: DEVICES AND PLACEMENT
 --------------------------------------------------------------
 # Device: hop 10.0.0.1 | model: 2911 | role: l3_hop | confidence: 0.55 at an arbitrary position
 #   Drag a '2911' onto the workspace from the device shelf.
@@ -30,7 +30,7 @@ STEP 1 — DEVICES AND PLACEMENT
 #   Drag a '2911' onto the workspace from the device shelf.
 #   Planned ports: GigabitEthernet0/0 -> node_local:FastEthernet3
 
-STEP 2 — CABLES (draw manually with the appropriate cable tool)
+STEP 2: CABLES (draw manually with the appropriate cable tool)
 --------------------------------------------------------------
 # CABLE link_node_ip_10_0_0_1__node_mac_001b21112233: node_ip_10_0_0_1:GigabitEthernet0/0  <-->  node_mac_001b21112233:GigabitEthernet0/0
 #   type: l3-logical | evidence: traceroute:8.8.8.8:ttl1->2 | confidence: 0.65
@@ -48,11 +48,11 @@ STEP 2 — CABLES (draw manually with the appropriate cable tool)
 #   type: straight-through | evidence: arp | confidence: 0.8
 #   Use a straight-through copper cable for simulated Ethernet links.
 
-STEP 3 — DEVICE COMMANDS (paste into each device CLI)
+STEP 3: DEVICE COMMANDS (paste into each device CLI)
 --------------------------------------------------------------
-### hop 10.0.0.1 (2911) — confidence low (0.55)
+### hop 10.0.0.1 (2911), confidence low (0.55)
 ! ==============================================================
-! TraceToPT starter configuration — REVIEW BEFORE APPLYING
+! TraceToPT starter configuration: REVIEW BEFORE APPLYING
 ! Derived from passive discovery; interface numbers and masks are
 ! assumptions, not verified device facts.
 ! ==============================================================
@@ -73,11 +73,11 @@ interface GigabitEthernet0/0
 !
 end
 write memory
-! End of generated snippet — verify against the real device before use.
+! End of generated snippet: verify against the real device before use.
 
-### next-hop 192.168.1.254 (2911) — confidence medium (0.7)
+### next-hop 192.168.1.254 (2911), confidence medium (0.7)
 ! ==============================================================
-! TraceToPT starter configuration — REVIEW BEFORE APPLYING
+! TraceToPT starter configuration: REVIEW BEFORE APPLYING
 ! Derived from passive discovery; interface numbers and masks are
 ! assumptions, not verified device facts.
 ! ==============================================================
@@ -99,11 +99,11 @@ interface GigabitEthernet0/0
 ip route 10.10.10.0 255.255.255.0 192.168.1.254  ! observed route
 end
 write memory
-! End of generated snippet — verify against the real device before use.
+! End of generated snippet: verify against the real device before use.
 
-### hop 8.8.8.8 (2911) — confidence medium (0.6)
+### hop 8.8.8.8 (2911), confidence medium (0.6)
 ! ==============================================================
-! TraceToPT starter configuration — REVIEW BEFORE APPLYING
+! TraceToPT starter configuration: REVIEW BEFORE APPLYING
 ! Derived from passive discovery; interface numbers and masks are
 ! assumptions, not verified device facts.
 ! ==============================================================
@@ -124,11 +124,11 @@ interface GigabitEthernet0/0
 !
 end
 write memory
-! End of generated snippet — verify against the real device before use.
+! End of generated snippet: verify against the real device before use.
 
-### lab-host (local host) (PC-PT) — confidence high (1.0)
+### lab-host (local host) (PC-PT), confidence high (1.0)
 ! ==============================================================
-! TraceToPT starter configuration — REVIEW BEFORE APPLYING
+! TraceToPT starter configuration: REVIEW BEFORE APPLYING
 ! Derived from passive discovery; interface numbers and masks are
 ! assumptions, not verified device facts.
 ! ==============================================================
@@ -151,11 +151,11 @@ ip route 0.0.0.0 0.0.0.0 192.168.1.1  ! observed default route
 !
 end
 write memory
-! End of generated snippet — verify against the real device before use.
+! End of generated snippet: verify against the real device before use.
 
-### neighbor 192.168.1.50 (PC-PT) — confidence medium (0.82)
+### neighbor 192.168.1.50 (PC-PT), confidence medium (0.82)
 ! ==============================================================
-! TraceToPT starter configuration — REVIEW BEFORE APPLYING
+! TraceToPT starter configuration: REVIEW BEFORE APPLYING
 ! Derived from passive discovery; interface numbers and masks are
 ! assumptions, not verified device facts.
 ! ==============================================================
@@ -177,11 +177,11 @@ interface FastEthernet0
 !
 end
 write memory
-! End of generated snippet — verify against the real device before use.
+! End of generated snippet: verify against the real device before use.
 
-### gateway 192.168.1.1 (2911) — confidence high (0.99)
+### gateway 192.168.1.1 (2911), confidence high (0.99)
 ! ==============================================================
-! TraceToPT starter configuration — REVIEW BEFORE APPLYING
+! TraceToPT starter configuration: REVIEW BEFORE APPLYING
 ! Derived from passive discovery; interface numbers and masks are
 ! assumptions, not verified device facts.
 ! ==============================================================
@@ -204,11 +204,11 @@ interface GigabitEthernet0/0
 ip route 0.0.0.0 0.0.0.0 192.168.1.1  ! observed route
 end
 write memory
-! End of generated snippet — verify against the real device before use.
+! End of generated snippet: verify against the real device before use.
 
-### neighbor 192.168.1.254 (2911) — confidence high (0.85)
+### neighbor 192.168.1.254 (2911), confidence high (0.85)
 ! ==============================================================
-! TraceToPT starter configuration — REVIEW BEFORE APPLYING
+! TraceToPT starter configuration: REVIEW BEFORE APPLYING
 ! Derived from passive discovery; interface numbers and masks are
 ! assumptions, not verified device facts.
 ! ==============================================================
@@ -231,7 +231,7 @@ interface GigabitEthernet0/0
 ip route 10.10.10.0 255.255.255.0 192.168.1.254  ! observed route
 end
 write memory
-! End of generated snippet — verify against the real device before use.
+! End of generated snippet: verify against the real device before use.
 
 ==============================================================
 SIMULATION LIMITS

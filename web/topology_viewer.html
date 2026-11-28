@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>TraceToPT — topology viewer</title>
+<title>TraceToPT - topology viewer</title>
 <style>
   :root {
     --bg: #0f141b;
@@ -103,7 +103,7 @@
   </div>
   <aside id="details">
     <h2>Node details</h2>
-    <p class="hint">Select a node to inspect evidence, Packet Tracer mapping and starter IOS commands. Positions are schematic — they do not represent physical layout.</p>
+    <p class="hint">Select a node to inspect evidence, Packet Tracer mapping and starter IOS commands. Positions are schematic. They do not represent physical layout.</p>
     <div id="detailBody"></div>
   </aside>
 </main>
@@ -174,7 +174,7 @@
 
   function starterIos(node, topology) {
     const lines = [
-      "! TraceToPT starter IOS — REVIEW BEFORE APPLYING",
+      "! TraceToPT starter IOS: REVIEW BEFORE APPLYING",
       "! Simulation only; verify interface numbers and addressing.",
       "enable",
       "configure terminal",
@@ -350,7 +350,7 @@
   function appendText(parent, tag, text, attrs) {
     const node = document.createElement(tag);
     if (attrs) for (const key in attrs) node.setAttribute(key, String(attrs[key]));
-    node.textContent = text === undefined || text === null ? "—" : String(text);
+    node.textContent = text === undefined || text === null ? "n/a" : String(text);
     parent.appendChild(node);
     return node;
   }
@@ -398,7 +398,7 @@
     (conf.reasons || []).forEach(reason => appendText(detailBody, "p", "• " + reason, { "class": "hint" }));
     if (!(conf.reasons || []).length) appendText(detailBody, "p", "No reasons recorded.", { "class": "hint" });
 
-    appendText(detailBody, "h3", "IOS commands (starter — verify)");
+    appendText(detailBody, "h3", "IOS commands (starter, verify)");
     const pre = document.createElement("pre");
     pre.id = "iosText";
     pre.textContent = state.attached[id] || state.ios[id] || starterIos(node, state.topology);
@@ -421,7 +421,7 @@
       let ok = false;
       try { ok = document.execCommand("copy"); } catch (err) { ok = false; }
       area.remove();
-      setStatus(ok ? "IOS commands copied to clipboard" : "Clipboard unavailable — select the text manually");
+      setStatus(ok ? "IOS commands copied to clipboard" : "Clipboard unavailable: select the text manually");
     }
     if (navigator.clipboard && navigator.clipboard.writeText) {
       navigator.clipboard.writeText(text)

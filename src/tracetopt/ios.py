@@ -17,7 +17,7 @@ from .topology import LOCAL_NODE_ID, find_node_by_address
 
 _HEADER = (
     "! ==============================================================\n"
-    "! TraceToPT starter configuration — REVIEW BEFORE APPLYING\n"
+    "! TraceToPT starter configuration: REVIEW BEFORE APPLYING\n"
     "! Derived from passive discovery; interface numbers and masks are\n"
     "! assumptions, not verified device facts.\n"
     "! ==============================================================\n"
@@ -173,7 +173,7 @@ def config_for_node(topology: dict[str, Any], node: dict[str, Any]) -> str:
 
     lines.append("end")
     lines.append("write memory")
-    lines.append("! End of generated snippet — verify against the real device before use.")
+    lines.append("! End of generated snippet: verify against the real device before use.")
     return "\n".join(lines) + "\n"
 
 

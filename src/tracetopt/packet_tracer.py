@@ -140,7 +140,7 @@ def render_script_commands(
     manifest = manifest or build_wiring_manifest(topology)
     lines: list[str] = [
         "==============================================================",
-        "TraceToPT — annotated Packet Tracer setup commands",
+        "TraceToPT: annotated Packet Tracer setup commands",
         "==============================================================",
         "NOTICE: Packet Tracer cannot import this file automatically.",
         "Create the devices listed below, draw the cables, then paste each",
@@ -148,7 +148,7 @@ def render_script_commands(
         "All addresses, port numbers and device models are hypotheses derived",
         "from passive discovery. Verify them before applying.",
         "",
-        "STEP 1 — DEVICES AND PLACEMENT",
+        "STEP 1: DEVICES AND PLACEMENT",
         "--------------------------------------------------------------",
     ]
 
@@ -174,7 +174,7 @@ def render_script_commands(
     lines.extend(
         [
             "",
-            "STEP 2 — CABLES (draw manually with the appropriate cable tool)",
+            "STEP 2: CABLES (draw manually with the appropriate cable tool)",
             "--------------------------------------------------------------",
         ]
     )
@@ -196,7 +196,7 @@ def render_script_commands(
     lines.extend(
         [
             "",
-            "STEP 3 — DEVICE COMMANDS (paste into each device CLI)",
+            "STEP 3: DEVICE COMMANDS (paste into each device CLI)",
             "--------------------------------------------------------------",
         ]
     )
@@ -204,7 +204,7 @@ def render_script_commands(
         conf = node.get("confidence") or {}
         lines.append(
             f"### {node.get('label')} ({(node.get('pt_mapping') or {}).get('pt_model', '?')})"
-            f" — confidence {conf.get('level', 'unknown')} ({conf.get('score', 0)})"
+            f", confidence {conf.get('level', 'unknown')} ({conf.get('score', 0)})"
         )
         snippet = config_for_node(topology, node).rstrip("\n")
         lines.extend(snippet.splitlines())

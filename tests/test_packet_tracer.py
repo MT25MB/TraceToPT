@@ -41,9 +41,9 @@ def test_script_commands_are_annotated(topology):
     manifest = build_wiring_manifest(topology)
     text = render_script_commands(topology, manifest)
     assert "annotated Packet Tracer setup commands" in text
-    assert "STEP 1 — DEVICES AND PLACEMENT" in text
-    assert "STEP 2 — CABLES" in text
-    assert "STEP 3 — DEVICE COMMANDS" in text
+    assert "STEP 1: DEVICES AND PLACEMENT" in text
+    assert "STEP 2: CABLES" in text
+    assert "STEP 3: DEVICE COMMANDS" in text
     assert "# CABLE " in text
     assert "SIMULATION LIMITS" in text
     assert "REVIEW BEFORE APPLYING" in text
