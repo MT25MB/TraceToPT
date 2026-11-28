@@ -541,6 +541,23 @@ def test_gateway_and_reachability_discrepancies_survive_refinement():
     assert after.reachability == before.reachability
 
 
+def test_unreachable_endpoint_falls_back_to_rules(topology, monkeypatch):
+    monkeypatch.setenv("TRACETOPT_LLM_BASE_URL", "http://127.0.0.1:1/v1")
+    monkeypatch.setenv("TRACETOPT_LLM_TIMEOUT", "1")
+
+    def offline(request, timeout=None):
+        raise urllib.error.URLError("connection refused")
+
+    monkeypatch.setattr("tracetopt.refine.urllib.request.urlopen", offline)
+    refined = refine_topology(topology)
+    meta = refined["refinement_meta"]
+    assert meta["llm_endpoint_configured"] is True
+    assert meta["mode"] == "rules-fallback"
+    assert any("LLM endpoint unavailable" in w for w in meta["warnings"])
+    assert refined["source"] == topology["source"]
+    assert validate_topology_schema(refined) == []
+
+
 def test_key_list_from_env_is_parsed_for_rotation(monkeypatch):
     monkeypatch.setenv("TRACETOPT_LLM_BASE_URL", "http://localhost:11434/v1")
     monkeypatch.setenv("TRACETOPT_LLM_API_KEYS", "one, two ,,three")
