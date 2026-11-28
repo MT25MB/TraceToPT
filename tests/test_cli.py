@@ -131,6 +131,73 @@ def test_cli_refine_sample_fixture_uses_rules(tmp_path):
     assert (out_dir / "refinement_report.md").exists()
 
 
+def test_cli_all_list_exporters_skips_network(tmp_path, monkeypatch, capsys):
+    def forbidden(*args, **kwargs):
+        raise AssertionError("network scan must not run for --list-exporters")
+
+    monkeypatch.setattr("tracetopt.cli.CommandRunner", forbidden)
+    assert main(["all", "--list-exporters"]) == 0
+    output = capsys.readouterr().out
+    assert "json-bundle: Normalized topology.json and validation.json" in output
+    assert "ios-bundle:" in output
+    assert "manifest:" in output
+
+
+def test_cli_all_unknown_exporter_exits_nonzero(tmp_path, monkeypatch, capsys):
+    def forbidden(*args, **kwargs):
+        raise AssertionError("network scan must not run for unknown exporters")
+
+    monkeypatch.setattr("tracetopt.cli.CommandRunner", forbidden)
+    assert main(["all", "--out-dir", str(tmp_path), "--exporters", "bogus"]) == 2
+    captured = capsys.readouterr()
+    assert "unknown exporter 'bogus'" in captured.err
+    assert "available:" in captured.err
+
+
+def test_cli_all_repeated_exporter_flags(tmp_path, monkeypatch):
+    monkeypatch.setattr("tracetopt.cli.CommandRunner", _fake_runner_factory())
+    out_dir = tmp_path / "all"
+    assert main(
+        [
+            "all",
+            "--out-dir",
+            str(out_dir),
+            "--platform",
+            "linux",
+            "--offline",
+            "--no-llm",
+            "--exporters",
+            "manifest",
+            "--exporters",
+            "ios-bundle",
+            "--targets",
+            "8.8.8.8",
+        ]
+    ) == 0
+    assert (out_dir / "discovery.json").exists()
+    assert (out_dir / "pt_wiring_manifest.json").exists()
+    assert (out_dir / "topology_report.md").exists()
+    assert not (out_dir / "topology.json").exists()
+    assert (out_dir / "ios_configs" / "all.cfg").exists()
+
+
+def test_cli_all_strict_exit_behavior(tmp_path, monkeypatch, capsys):
+    monkeypatch.setattr("tracetopt.cli.CommandRunner", _fake_runner_factory())
+    out_dir = tmp_path / "all"
+    base = [
+        "all",
+        "--out-dir",
+        str(out_dir),
+        "--platform",
+        "linux",
+        "--targets",
+        "8.8.8.8",
+    ]
+    assert main(base + ["--offline", "--strict"]) == 0
+    assert main(base + ["--strict"]) == 1
+    assert "Strict: fail" in capsys.readouterr().out
+
+
 def test_cli_all_offline_is_deterministic(tmp_path, monkeypatch):
     monkeypatch.setattr("tracetopt.cli.CommandRunner", _fake_runner_factory())
     out_dir = tmp_path / "all"

@@ -15,6 +15,7 @@ class IosBundleExporter(BaseExporter):
     name = "ios-bundle"
     description = "Topology report and starter IOS files per node"
     output_extensions = (".md", ".ios", ".txt")
+    output_patterns = ("topology_report.md", "ios_configs/*.ios", "ios_configs/ios_bundle.txt")
 
     def export(self, topology: dict[str, Any], out_dir: Path) -> ExportResult:
         result = ExportResult(exporter=self.name)

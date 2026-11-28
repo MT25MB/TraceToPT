@@ -14,6 +14,7 @@ class ManifestExporter(BaseExporter):
     name = "manifest"
     description = "Packet Tracer wiring manifest and annotated setup commands"
     output_extensions = (".json", ".txt")
+    output_patterns = ("pt_wiring_manifest.json", "pt_script_commands.txt")
 
     def export(self, topology: dict[str, Any], out_dir: Path) -> ExportResult:
         result = ExportResult(exporter=self.name)

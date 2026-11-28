@@ -13,6 +13,7 @@ class JsonBundleExporter(BaseExporter):
     name = "json-bundle"
     description = "Normalized topology.json and validation.json"
     output_extensions = (".json",)
+    output_patterns = ("topology.json", "validation.json")
 
     def export(self, topology: dict[str, Any], out_dir: Path) -> ExportResult:
         validation = topology.get("_validation")

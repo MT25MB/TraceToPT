@@ -90,8 +90,13 @@ python -m tracetopt export --topology lab_output/topology.json \
 python -m tracetopt all --out-dir lab_output --exporters manifest,ios-bundle,json-bundle
 ```
 
-`--exporters` takes a comma-separated list. Unknown names or exporters that
-lack required inputs are reported as skipped lines; other exporters still run.
+`--exporters` accepts comma-separated names or repeated flags. Unknown names
+are rejected before any network scan with exit code 2 and a message listing
+the available names. Exporters that are registered but missing configuration
+are skipped in the run summary. `--strict` makes `all` or `export` return exit
+code 1 when validation reports discrepancies or an exporter is skipped.
+`--list-exporters` prints each adapter's files and exits without scanning.
+
 Third-party adapters can call `register()` or use the `tracetopt.exporters`
 entry-point group. Packet Tracer automation belongs in a separate optional
 adapter, so it cannot break a default run.

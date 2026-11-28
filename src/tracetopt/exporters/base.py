@@ -62,6 +62,7 @@ class TopologyExporter(Protocol):
     name: str
     description: str
     output_extensions: tuple[str, ...]
+    output_patterns: tuple[str, ...]
 
     def export(self, topology: dict[str, Any], out_dir: Path) -> ExportResult:
         ...
@@ -73,6 +74,7 @@ class BaseExporter:
     name: str = ""
     description: str = ""
     output_extensions: tuple[str, ...] = ()
+    output_patterns: tuple[str, ...] = ()
 
     def export(self, topology: dict[str, Any], out_dir: Path) -> ExportResult:
         raise NotImplementedError

@@ -15,7 +15,12 @@ from . import __version__
 from .discovery import discover
 from .discovery.oui import load_oui_file
 from .discovery.runner import CommandRunner
-from .exporters import available_exporters, get_exporter, run_exporters
+from .exporters import (
+    available_exporters,
+    get_exporter,
+    load_exporters,
+    run_exporters,
+)
 from .exporters.base import ExportResult
 from .io_utils import read_json, write_json, write_text
 from .ios import generate_ios_configs, join_ios_configs
@@ -27,6 +32,7 @@ from .topology import build_topology
 from .validation import validate_topology
 
 DEFAULT_OUT_DIR = Path("tracetopt_output")
+DEFAULT_EXPORTERS = ("json-bundle", "ios-bundle", "manifest")
 
 
 def _add_runner_args(parser: argparse.ArgumentParser) -> None:
@@ -41,17 +47,28 @@ def _add_runner_args(parser: argparse.ArgumentParser) -> None:
     )
 
 
-def _parse_exporter_names(spec: str | None) -> list[str]:
+def _parse_exporter_names(spec: str | list[str] | None) -> list[str]:
     if not spec:
         return []
-    return [name.strip() for name in spec.split(",") if name.strip()]
+    values = [spec] if isinstance(spec, str) else spec
+    names: list[str] = []
+    for value in values:
+        names.extend(part.strip() for part in value.split(",") if part.strip())
+    return names
 
 
 def _print_exporters() -> None:
     for name in available_exporters():
         exporter = get_exporter(name)
-        extensions = ", ".join(exporter.output_extensions)
-        print(f"{name}: {exporter.description} [{extensions}]")
+        patterns = ", ".join(exporter.output_patterns)
+        print(f"{name}: {exporter.description} [{patterns}]")
+
+
+def _validate_exporters(names: list[str]) -> list[str]:
+    """Return clear error messages for unknown exporter names."""
+
+    _adapters, errors = load_exporters(names)
+    return [str(error) for error in errors]
 
 
 def _report_results(results: list[ExportResult]) -> None:
@@ -160,15 +177,21 @@ def _command_export(args: argparse.Namespace) -> int:
     if args.list_exporters:
         _print_exporters()
         return 0
+    names = _parse_exporter_names(args.exporters) or list(DEFAULT_EXPORTERS)
+    errors = _validate_exporters(names)
+    if errors:
+        for error in errors:
+            print(f"Error: {error}", file=sys.stderr)
+        return 2
     context = dict(read_json(args.topology))
     if args.validation:
         context["_validation"] = read_json(args.validation)
     if args.coordinates:
         context["_coordinates"] = read_json(args.coordinates)
-    results = run_exporters(
-        _parse_exporter_names(args.exporters), context, Path(args.out_dir)
-    )
+    results = run_exporters(names, context, Path(args.out_dir))
     _report_results(results)
+    if args.strict and any(result.skipped for result in results):
+        return 1
     return 0
 
 
@@ -189,6 +212,13 @@ def _command_all(args: argparse.Namespace) -> int:
     if args.list_exporters:
         _print_exporters()
         return 0
+    names = _parse_exporter_names(args.exporters) or list(DEFAULT_EXPORTERS)
+    errors = _validate_exporters(names)
+    if errors:
+        for error in errors:
+            print(f"Error: {error}", file=sys.stderr)
+        return 2
+
     out_dir = Path(args.out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
     runner = CommandRunner(timeout=args.timeout)
@@ -201,12 +231,8 @@ def _command_all(args: argparse.Namespace) -> int:
         platform_token=platform,
     )
     write_json(out_dir / "discovery.json", observations.to_dict())
-
     topology = build_topology(observations, oui_table=_load_oui(args.oui_file))
-    exporter_names = _parse_exporter_names(args.exporters)
-    if not exporter_names:
-        write_json(out_dir / "topology.json", topology)
-        _write_ios(topology, out_dir)
+    _write_ios(topology, out_dir)
 
     validation = validate_topology(
         topology,
@@ -214,22 +240,28 @@ def _command_all(args: argparse.Namespace) -> int:
         perform_reachability=not args.offline,
         platform_token=platform,
     )
-    if exporter_names:
-        context = dict(topology)
-        context["_validation"] = validation.to_dict()
-        _report_results(run_exporters(exporter_names, context, out_dir))
-    else:
-        write_json(out_dir / "validation.json", validation.to_dict())
-        write_text(out_dir / "topology_report.md", render_report(topology, validation.to_dict()))
-        _write_exports(topology, out_dir)
+    context = dict(topology)
+    context["_validation"] = validation.to_dict()
+    results = run_exporters(names, context, out_dir)
     if args.refine:
         _write_refinement(topology, out_dir, llm_enabled=not args.no_llm)
 
+    written = [path for result in results for path in result.files]
     print(
-        f"TraceToPT complete: {topology['summary']['node_count']} node(s), "
-        f"{topology['summary']['link_count']} link(s), "
-        f"{len(validation.discrepancies)} discrepancy(s) -> {out_dir}"
+        f"Discovery: {len(observations.interfaces)} interface(s), "
+        f"{len(observations.neighbors)} neighbour(s), {len(observations.traces)} trace(s)"
     )
+    print(
+        f"Validation: {len(validation.checks)} check(s), "
+        f"{len(validation.discrepancies)} discrepancy(s)"
+    )
+    _report_results(results)
+    print(f"Artifacts: {len(written)} file(s) from {len(results)} exporter(s) -> {out_dir}")
+
+    if args.strict:
+        blocked = bool(validation.discrepancies) or any(result.skipped for result in results)
+        print(f"Strict: {'fail' if blocked else 'pass'}")
+        return 1 if blocked else 0
     return 0
 
 
@@ -278,10 +310,13 @@ def build_parser() -> argparse.ArgumentParser:
     p_export_new.add_argument("--out-dir", default=str(DEFAULT_OUT_DIR))
     p_export_new.add_argument(
         "--exporters",
-        default="manifest,ios-bundle,json-bundle",
-        help="comma-separated exporter names",
+        action="append",
+        help="exporter name; repeat or use a comma-separated list",
     )
     p_export_new.add_argument("--coordinates", help="JSON map of node id to {x, y}")
+    p_export_new.add_argument(
+        "--strict", action="store_true", help="non-zero exit on skipped exporters"
+    )
     p_export_new.add_argument(
         "--list-exporters", action="store_true", help="list registered exporters and exit"
     )
@@ -303,10 +338,17 @@ def build_parser() -> argparse.ArgumentParser:
     p_all.add_argument("--oui-file")
     p_all.add_argument("--refine", action="store_true", help="also write refinement proposals")
     p_all.add_argument(
-        "--exporters", help="comma-separated exporter names; replaces the default artifacts"
+        "--exporters",
+        action="append",
+        help="exporter name; repeat or use a comma-separated list",
     )
     p_all.add_argument(
         "--list-exporters", action="store_true", help="list registered exporters and exit"
+    )
+    p_all.add_argument(
+        "--strict",
+        action="store_true",
+        help="non-zero exit on validation discrepancies or skipped exporters",
     )
     p_all.add_argument("--no-llm", action="store_true", help="force deterministic rules")
     _add_runner_args(p_all)

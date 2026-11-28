@@ -35,7 +35,13 @@ def register(exporter: TopologyExporter | type[TopologyExporter]) -> TopologyExp
     """Register an exporter instance or class and return the instance."""
 
     instance = exporter() if isinstance(exporter, type) else exporter
-    for attribute in ("name", "description", "output_extensions", "export"):
+    for attribute in (
+        "name",
+        "description",
+        "output_extensions",
+        "output_patterns",
+        "export",
+    ):
         if not hasattr(instance, attribute):
             raise ExportError(
                 f"exporter is missing required attribute '{attribute}'",

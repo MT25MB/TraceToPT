@@ -37,6 +37,7 @@ def test_registry_contains_builtin_adapters():
         assert exporter.name == name
         assert exporter.description
         assert exporter.output_extensions
+        assert exporter.output_patterns
         assert callable(exporter.export)
 
 
@@ -100,6 +101,7 @@ def test_run_exporters_skips_unconfigured_adapter(topology, tmp_path):
         name = "pt-automation"
         description = "optional Packet Tracer automation"
         output_extensions = (".pt",)
+        output_patterns = ("automation.pt",)
 
         def export(self, topology, out_dir):
             raise ExportError(
@@ -159,7 +161,7 @@ def test_cli_export_selected_exporters(tmp_path):
     assert (out_dir / "ios_configs" / "ios_bundle.txt").exists()
 
 
-def test_cli_export_unknown_exporter_does_not_break_others(tmp_path, capsys):
+def test_cli_export_unknown_exporter_exits_nonzero(tmp_path, capsys):
     topology_path, validation_path = _example_paths()
     out_dir = tmp_path / "exports"
     assert main(
@@ -174,11 +176,11 @@ def test_cli_export_unknown_exporter_does_not_break_others(tmp_path, capsys):
             "--exporters",
             "unknown-adapter,manifest",
         ]
-    ) == 0
-    output = capsys.readouterr().out
-    assert "SKIP unknown-adapter" in output
-    assert "OK manifest" in output
-    assert (out_dir / "pt_wiring_manifest.json").exists()
+    ) == 2
+    captured = capsys.readouterr()
+    assert "unknown exporter 'unknown-adapter'" in captured.err
+    assert "available:" in captured.err
+    assert not (out_dir / "pt_wiring_manifest.json").exists()
 
 
 def test_cli_all_with_selected_exporters(tmp_path, monkeypatch):
