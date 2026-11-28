@@ -4,6 +4,7 @@ import copy
 import io
 import json
 import urllib.error
+from pathlib import Path
 
 import pytest
 
@@ -612,6 +613,22 @@ def test_raw_telemetry_block_is_preserved(topology):
     refined = refine_topology(graph, llm_enabled=False)
     assert refined["raw_telemetry"] == graph["raw_telemetry"]
     assert refined["source"] == graph["source"]
+
+
+def test_sample_fixture_refines_offline():
+    root = Path(__file__).resolve().parents[1]
+    graph = json.loads((root / "examples" / "sample_topology.json").read_text(encoding="utf-8"))
+    refined = refine_topology(graph, llm_enabled=False)
+    assert validate_topology_schema(refined) == []
+    assert refined["source"] == graph["source"]
+    assert refined["refinement_meta"]["raw_topology_sha256"] == raw_fingerprint(graph)
+    targets = set(refined["refinement_meta"]["targets"]["nodes"])
+    assert "node_ip_203_0_113_1" in targets
+    hop = next(n for n in refined["nodes"] if n["id"] == "node_ip_203_0_113_1")
+    assert {"pt_model", "ios_comment", "canvas_position"} <= set(hop["inferred"])
+    assert hop["confidence"] == next(
+        n["confidence"] for n in graph["nodes"] if n["id"] == "node_ip_203_0_113_1"
+    )
 
 
 def test_gateway_present_but_unreachable_is_reported_after_refinement():

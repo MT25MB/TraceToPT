@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+from pathlib import Path
 
 from tracetopt.cli import main
 from tracetopt.discovery.runner import CommandResult
@@ -97,6 +98,18 @@ def test_cli_refine_writes_artifacts(tmp_path, monkeypatch):
     ) == 0
     refined = read_json(out_dir / "refined_topology.json")
     assert refined["refinement_meta"]["mode"] == "rules"
+    assert (out_dir / "refinement_report.md").exists()
+
+
+def test_cli_refine_sample_fixture_uses_rules(tmp_path):
+    sample = Path(__file__).resolve().parents[1] / "examples" / "sample_topology.json"
+    out_dir = tmp_path / "refined"
+    assert main(
+        ["refine", "--topology", str(sample), "--out-dir", str(out_dir), "--no-llm"]
+    ) == 0
+    refined = read_json(out_dir / "refined_topology.json")
+    assert refined["refinement_meta"]["mode"] == "rules"
+    assert refined["source"] == read_json(sample)["source"]
     assert (out_dir / "refinement_report.md").exists()
 
 
