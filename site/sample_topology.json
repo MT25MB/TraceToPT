@@ -5,22 +5,6 @@
       "confidence": {
         "level": "medium",
         "reasons": [
-          "evidence: traceroute:8.8.8.8:ttl1->2"
-        ],
-        "score": 0.65
-      },
-      "evidence": [
-        "traceroute:8.8.8.8:ttl1->2"
-      ],
-      "id": "link_node_ip_10_0_0_1__node_mac_001b21112233",
-      "source": "node_ip_10_0_0_1",
-      "target": "node_mac_001b21112233",
-      "type": "l3"
-    },
-    {
-      "confidence": {
-        "level": "medium",
-        "reasons": [
           "evidence: route:10.10.10.0/24"
         ],
         "score": 0.7
@@ -28,9 +12,25 @@
       "evidence": [
         "route:10.10.10.0/24"
       ],
-      "id": "link_node_ip_192_168_1_254__node_local",
-      "source": "node_ip_192_168_1_254",
+      "id": "link_node_ip_192_0_2_253__node_local",
+      "source": "node_ip_192_0_2_253",
       "target": "node_local",
+      "type": "l3"
+    },
+    {
+      "confidence": {
+        "level": "medium",
+        "reasons": [
+          "evidence: traceroute:198.51.100.10:ttl1->2"
+        ],
+        "score": 0.65
+      },
+      "evidence": [
+        "traceroute:198.51.100.10:ttl1->2"
+      ],
+      "id": "link_node_ip_203_0_113_1__node_mac_001b21aabb01",
+      "source": "node_ip_203_0_113_1",
+      "target": "node_mac_001b21aabb01",
       "type": "l3"
     },
     {
@@ -44,9 +44,9 @@
       "evidence": [
         "arp"
       ],
-      "id": "link_node_local__node_mac_001a4b445566",
+      "id": "link_node_local__node_mac_001a4baabb02",
       "source": "node_local",
-      "target": "node_mac_001a4b445566",
+      "target": "node_mac_001a4baabb02",
       "type": "ethernet"
     },
     {
@@ -62,9 +62,9 @@
         "arp",
         "route:default"
       ],
-      "id": "link_node_local__node_mac_001b21112233",
+      "id": "link_node_local__node_mac_001b21aabb01",
       "source": "node_local",
-      "target": "node_mac_001b21112233",
+      "target": "node_mac_001b21aabb01",
       "type": "ethernet"
     },
     {
@@ -78,54 +78,16 @@
       "evidence": [
         "arp"
       ],
-      "id": "link_node_local__node_mac_001e13aabbcc",
+      "id": "link_node_local__node_mac_001e67aabb04",
       "source": "node_local",
-      "target": "node_mac_001e13aabbcc",
+      "target": "node_mac_001e67aabb04",
       "type": "ethernet"
     }
   ],
   "nodes": [
     {
       "addresses": [
-        "10.0.0.1"
-      ],
-      "confidence": {
-        "level": "low",
-        "reasons": [
-          "IP observed at TTL 2 during traceroute to 8.8.8.8",
-          "device identity and vendor are unverified"
-        ],
-        "score": 0.55
-      },
-      "evidence": [
-        "traceroute:8.8.8.8:ttl2"
-      ],
-      "id": "node_ip_10_0_0_1",
-      "label": "hop 10.0.0.1",
-      "mac": null,
-      "pt_mapping": {
-        "device_type": "router",
-        "interface_hint": "GigabitEthernet0/0",
-        "pt_model": "2911",
-        "rationale": [
-          "role 'l3_hop' implies a layer-3 device",
-          "OUI hints are indicative only, not a device inventory"
-        ],
-        "role": "l3_hop",
-        "simulation_only": true
-      },
-      "role": "l3_hop",
-      "vendor_hint": {
-        "device_type": null,
-        "prefix": null,
-        "role_hint": null,
-        "source": "none",
-        "vendor": null
-      }
-    },
-    {
-      "addresses": [
-        "192.168.1.254"
+        "192.0.2.253"
       ],
       "confidence": {
         "level": "medium",
@@ -137,8 +99,8 @@
       "evidence": [
         "route:10.10.10.0/24"
       ],
-      "id": "node_ip_192_168_1_254",
-      "label": "next-hop 192.168.1.254",
+      "id": "node_ip_192_0_2_253",
+      "label": "next-hop 192.0.2.253",
       "mac": null,
       "pt_mapping": {
         "device_type": "router",
@@ -162,22 +124,60 @@
     },
     {
       "addresses": [
-        "8.8.8.8"
+        "198.51.100.10"
       ],
       "confidence": {
         "level": "medium",
         "reasons": [
-          "IP observed at TTL 4 during traceroute to 8.8.8.8",
+          "IP observed at TTL 4 during traceroute to 198.51.100.10",
           "device identity and vendor are unverified",
           "hop matches the traceroute destination"
         ],
         "score": 0.6
       },
       "evidence": [
-        "traceroute:8.8.8.8:ttl4"
+        "traceroute:198.51.100.10:ttl4"
       ],
-      "id": "node_ip_8_8_8_8",
-      "label": "hop 8.8.8.8",
+      "id": "node_ip_198_51_100_10",
+      "label": "hop 198.51.100.10",
+      "mac": null,
+      "pt_mapping": {
+        "device_type": "router",
+        "interface_hint": "GigabitEthernet0/0",
+        "pt_model": "2911",
+        "rationale": [
+          "role 'l3_hop' implies a layer-3 device",
+          "OUI hints are indicative only, not a device inventory"
+        ],
+        "role": "l3_hop",
+        "simulation_only": true
+      },
+      "role": "l3_hop",
+      "vendor_hint": {
+        "device_type": null,
+        "prefix": null,
+        "role_hint": null,
+        "source": "none",
+        "vendor": null
+      }
+    },
+    {
+      "addresses": [
+        "203.0.113.1"
+      ],
+      "confidence": {
+        "level": "low",
+        "reasons": [
+          "IP observed at TTL 2 during traceroute to 198.51.100.10",
+          "device identity and vendor are unverified"
+        ],
+        "score": 0.55
+      },
+      "evidence": [
+        "traceroute:198.51.100.10:ttl2"
+      ],
+      "id": "node_ip_203_0_113_1",
+      "label": "hop 203.0.113.1",
       "mac": null,
       "pt_mapping": {
         "device_type": "router",
@@ -202,7 +202,7 @@
     {
       "addresses": [
         "127.0.0.1/8",
-        "192.168.1.10/24"
+        "192.0.2.10/24"
       ],
       "confidence": {
         "level": "high",
@@ -215,8 +215,8 @@
         "interface:local"
       ],
       "id": "node_local",
-      "label": "lab-host (local host)",
-      "mac": "00:0c:29:aa:bb:cc",
+      "label": "lab-workstation (local host)",
+      "mac": "02:42:ac:11:00:02",
       "pt_mapping": {
         "device_type": "pc",
         "interface_hint": "FastEthernet0",
@@ -230,16 +230,16 @@
       },
       "role": "host",
       "vendor_hint": {
-        "device_type": "server",
-        "prefix": "00:0C:29",
-        "role_hint": "virtual-machine",
-        "source": "user-supplied",
-        "vendor": "VMware"
+        "device_type": null,
+        "prefix": "02:42:AC",
+        "role_hint": null,
+        "source": "bundled-sample",
+        "vendor": null
       }
     },
     {
       "addresses": [
-        "192.168.1.50"
+        "192.0.2.50"
       ],
       "confidence": {
         "level": "medium",
@@ -252,9 +252,9 @@
       "evidence": [
         "arp"
       ],
-      "id": "node_mac_001a4b445566",
-      "label": "neighbor 192.168.1.50",
-      "mac": "00:1a:4b:44:55:66",
+      "id": "node_mac_001a4baabb02",
+      "label": "neighbor 192.0.2.50",
+      "mac": "00:1a:4b:aa:bb:02",
       "pt_mapping": {
         "device_type": "pc",
         "interface_hint": "FastEthernet0",
@@ -277,7 +277,7 @@
     },
     {
       "addresses": [
-        "192.168.1.1"
+        "192.0.2.1"
       ],
       "confidence": {
         "level": "high",
@@ -291,12 +291,12 @@
       "evidence": [
         "arp",
         "route:default",
-        "traceroute:192.168.1.1:ttl1",
-        "traceroute:8.8.8.8:ttl1"
+        "traceroute:192.0.2.1:ttl1",
+        "traceroute:198.51.100.10:ttl1"
       ],
-      "id": "node_mac_001b21112233",
-      "label": "gateway 192.168.1.1",
-      "mac": "00:1b:21:11:22:33",
+      "id": "node_mac_001b21aabb01",
+      "label": "gateway 192.0.2.1",
+      "mac": "00:1b:21:aa:bb:01",
       "pt_mapping": {
         "device_type": "router",
         "interface_hint": "GigabitEthernet0/0",
@@ -319,13 +319,13 @@
     },
     {
       "addresses": [
-        "192.168.1.254"
+        "192.0.2.254"
       ],
       "confidence": {
         "level": "high",
         "reasons": [
           "resolved in ARP/neighbour cache (same broadcast domain)",
-          "OUI suggests vendor Cisco Systems (network-equipment)",
+          "OUI suggests vendor Hewlett Packard (network-equipment)",
           "neighbour state REACHABLE"
         ],
         "score": 0.85
@@ -333,15 +333,15 @@
       "evidence": [
         "arp"
       ],
-      "id": "node_mac_001e13aabbcc",
-      "label": "neighbor 192.168.1.254",
-      "mac": "00:1e:13:aa:bb:cc",
+      "id": "node_mac_001e67aabb04",
+      "label": "neighbor 192.0.2.254",
+      "mac": "00:1e:67:aa:bb:04",
       "pt_mapping": {
-        "device_type": "router",
-        "interface_hint": "GigabitEthernet0/0",
-        "pt_model": "2911",
+        "device_type": "switch",
+        "interface_hint": "FastEthernet0/1",
+        "pt_model": "2960-24TT",
         "rationale": [
-          "OUI vendor 'Cisco Systems' hints at router",
+          "OUI vendor 'Hewlett Packard' hints at switch",
           "OUI hints are indicative only, not a device inventory"
         ],
         "role": "l2_neighbor",
@@ -349,20 +349,20 @@
       },
       "role": "l2_neighbor",
       "vendor_hint": {
-        "device_type": "router",
-        "prefix": "00:1E:13",
+        "device_type": "switch",
+        "prefix": "00:1E:67",
         "role_hint": "network-equipment",
         "source": "user-supplied",
-        "vendor": "Cisco Systems"
+        "vendor": "Hewlett Packard"
       }
     }
   ],
   "schema_version": "1.0",
   "source": {
     "host": {
-      "hostname": "lab-host",
+      "hostname": "lab-workstation",
       "platform": "linux",
-      "python_version": "3.11.9"
+      "python_version": "3.11"
     },
     "interfaces": [
       {
@@ -376,9 +376,9 @@
       },
       {
         "addresses": [
-          "192.168.1.10/24"
+          "192.0.2.10/24"
         ],
-        "mac": "00:0c:29:aa:bb:cc",
+        "mac": "02:42:ac:11:00:02",
         "mtu": 1500,
         "name": "eth0",
         "oper_state": "UP"
@@ -391,10 +391,10 @@
         "metric": 100,
         "protocol": "static",
         "scope": "global",
-        "via": "192.168.1.1"
+        "via": "192.0.2.1"
       },
       {
-        "destination": "192.168.1.0/24",
+        "destination": "192.0.2.0/24",
         "dev": "eth0",
         "metric": 0,
         "protocol": "kernel",
@@ -407,33 +407,33 @@
         "metric": 0,
         "protocol": "static",
         "scope": "global",
-        "via": "192.168.1.254"
+        "via": "192.0.2.253"
       }
     ],
     "trace_hops": [
       {
         "hops": [
           {
-            "address": "192.168.1.1",
+            "address": "192.0.2.1",
             "name": null,
-            "rtt_ms": 1.123,
+            "rtt_ms": 1.1,
             "ttl": 1
           }
         ],
-        "target": "192.168.1.1"
+        "target": "192.0.2.1"
       },
       {
         "hops": [
           {
-            "address": "192.168.1.1",
+            "address": "192.0.2.1",
             "name": null,
             "rtt_ms": 1.2,
             "ttl": 1
           },
           {
-            "address": "10.0.0.1",
+            "address": "203.0.113.1",
             "name": null,
-            "rtt_ms": 4.5,
+            "rtt_ms": 6.4,
             "ttl": 2
           },
           {
@@ -443,27 +443,27 @@
             "ttl": 3
           },
           {
-            "address": "8.8.8.8",
+            "address": "198.51.100.10",
             "name": null,
-            "rtt_ms": 12.3,
+            "rtt_ms": 14.8,
             "ttl": 4
           }
         ],
-        "target": "8.8.8.8"
+        "target": "198.51.100.10"
       }
     ],
     "traces": [
       {
-        "command": "traceroute -n -w 1 -q 1 -m 8 192.168.1.1",
+        "command": "traceroute -n -w 1 -q 1 -m 8 192.0.2.1",
         "completed": true,
         "error": null,
-        "target": "192.168.1.1"
+        "target": "192.0.2.1"
       },
       {
-        "command": "traceroute -n -w 1 -q 1 -m 8 8.8.8.8",
+        "command": "traceroute -n -w 1 -q 1 -m 8 198.51.100.10",
         "completed": true,
         "error": null,
-        "target": "8.8.8.8"
+        "target": "198.51.100.10"
       }
     ]
   },
@@ -474,6 +474,6 @@
     "node_count": 7
   },
   "warnings": [
-    "Traceroute to 8.8.8.8 had 1 unnumbered hop(s); ICMP filtering or load balancing may hide intermediate routers."
+    "Traceroute to 198.51.100.10 had 1 unnumbered hop(s); ICMP filtering or load balancing may hide intermediate routers."
   ]
 }

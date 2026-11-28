@@ -2,9 +2,16 @@
 
 These files were generated **offline** from canned command output in
 `tests/conftest.py`, using a fixed `generated_at` timestamp so they are
-reproducible. They represent a fictional lab host `lab-host` at
-`192.168.1.10/24`, a default gateway at `192.168.1.1`, two other ARP neighbours
-and a bounded traceroute to `8.8.8.8`. No live network was contacted.
+reproducible. They represent a fictional lab host `lab-workstation` at
+`192.0.2.10/24`, a default gateway at `192.0.2.1`, two other ARP neighbours
+and a bounded traceroute to `198.51.100.10`. The addresses use the RFC 5737
+documentation ranges and the MAC addresses are invented, so nothing here maps
+to a real device. No live network was contacted.
+
+`sample_topology.json` is the anonymized fixture used by the static site. It
+is written by the same `build_topology` function as the other examples, and a
+copy lives in `site/sample_topology.json` because the browser needs a file
+inside the published folder.
 
 | File | Description |
 | --- | --- |

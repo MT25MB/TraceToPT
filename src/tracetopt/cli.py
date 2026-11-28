@@ -98,6 +98,14 @@ def _command_build(args: argparse.Namespace) -> int:
     return 0
 
 
+def _command_ios(args: argparse.Namespace) -> int:
+    topology = read_json(args.topology)
+    out_dir = Path(args.out_dir)
+    _write_ios(topology, out_dir)
+    print(f"Wrote {len(generate_ios_configs(topology))} IOS snippet(s) to {out_dir / 'ios_configs'}")
+    return 0
+
+
 def _command_validate(args: argparse.Namespace) -> int:
     topology = read_json(args.topology)
     runner = CommandRunner(timeout=args.timeout)
@@ -195,6 +203,11 @@ def build_parser() -> argparse.ArgumentParser:
     p_build.add_argument("--out-dir", default=str(DEFAULT_OUT_DIR))
     p_build.add_argument("--oui-file", help="user-supplied OUI JSON mapping")
     p_build.set_defaults(func=_command_build)
+
+    p_ios = sub.add_parser("ios", help="write starter IOS snippets from a topology")
+    p_ios.add_argument("--topology", default="tracetopt_output/topology.json")
+    p_ios.add_argument("--out-dir", default=str(DEFAULT_OUT_DIR))
+    p_ios.set_defaults(func=_command_ios)
 
     p_validate = sub.add_parser("validate", help="validate a topology against live checks")
     p_validate.add_argument("--topology", default="tracetopt_output/topology.json")

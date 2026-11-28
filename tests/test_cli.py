@@ -33,6 +33,18 @@ def test_cli_discover_build_validate_export(tmp_path, monkeypatch):
     assert (out_dir / "report.md").exists()
     assert (out_dir / "ios_configs" / "all.cfg").exists()
 
+    assert main(
+        [
+            "ios",
+            "--topology",
+            str(out_dir / "topology.json"),
+            "--out-dir",
+            str(out_dir),
+        ]
+    ) == 0
+    ios_text = (out_dir / "ios_configs" / "all.cfg").read_text(encoding="utf-8")
+    assert ios_text.count("REVIEW BEFORE APPLYING") == topology["summary"]["node_count"]
+
     validation_path = tmp_path / "validation.json"
     assert main(
         [

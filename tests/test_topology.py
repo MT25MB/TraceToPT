@@ -1,6 +1,8 @@
 from __future__ import annotations
 
+import ipaddress
 import json
+from pathlib import Path
 
 from tracetopt.models import HostInfo, Interface, Neighbor, Observations, Route, TraceHop, TraceResult
 from tracetopt.topology import (
@@ -94,6 +96,25 @@ def test_missing_gateway_is_recorded():
 def test_node_id_helpers_are_stable():
     assert node_id_from_mac("00:1B:21:11:22:33") == "node_mac_001b21112233"
     assert node_id_from_ip("192.168.1.1") == "node_ip_192_168_1_1"
+
+
+def test_sample_fixture_is_anonymized_and_matches_site_copy():
+    root = Path(__file__).resolve().parents[1]
+    example = json.loads((root / "examples" / "sample_topology.json").read_text(encoding="utf-8"))
+    site_copy = json.loads((root / "site" / "sample_topology.json").read_text(encoding="utf-8"))
+    assert example == site_copy
+    assert validate_topology_schema(example) == []
+    doc_ranges = [
+        ipaddress.IPv4Network("192.0.2.0/24"),
+        ipaddress.IPv4Network("198.51.100.0/24"),
+        ipaddress.IPv4Network("203.0.113.0/24"),
+    ]
+    for node in example["nodes"]:
+        for address in node.get("addresses") or []:
+            ip = ipaddress.IPv4Address(address.split("/", 1)[0])
+            assert ip.is_private or any(ip in network for network in doc_ranges)
+    local = next(node for node in example["nodes"] if node["id"] == "node_local")
+    assert local["mac"].startswith("02:")
 
 
 def test_schema_validation_detects_duplicate_ids(topology):

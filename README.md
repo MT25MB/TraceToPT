@@ -46,8 +46,9 @@ python -m tracetopt all --out-dir lab_output
 python -m tracetopt all --out-dir lab_output --offline
 
 # Or run the stages separately
-python -m tracetopt discover --out discovery.json --targets 8.8.8.8 --max-hops 8
+python -m tracetopt discover --out discovery.json --targets 198.51.100.10 --max-hops 8
 python -m tracetopt build --discovery discovery.json --out-dir lab_output
+python -m tracetopt ios --topology lab_output/topology.json --out-dir lab_output
 python -m tracetopt validate --topology lab_output/topology.json --out validation.json
 python -m tracetopt export-pt --topology lab_output/topology.json --out-dir lab_output
 
@@ -193,6 +194,16 @@ so you can see which claims are strong and which are guesses. `high` ≥ 0.85,
   plan. Review every `VERIFY` and `ASSUMPTION` comment before pasting.
 - NAT, VPNs, firewalls and load balancers can hide real topology; a flat graph
   in Packet Tracer is a teaching model, not a replication.
+
+## Troubleshooting
+
+**Permission errors.** On Linux, `ip addr`, `ip route`, and `ip neigh` work as a normal user. `ping` and `traceroute` may need a privileged binary or `CAP_NET_RAW`; install `iputils-ping` and `traceroute`, or grant the capability to the specific binary. macOS ships both commands and usually needs no extra setup. Windows uses `arp -a`, `route print`, and `tracert` from a normal shell. When a command is unavailable, TraceToPT records a warning and keeps the evidence it does have.
+
+**An empty ARP table is normal.** ARP and the Linux neighbor table only show devices in the same broadcast domain. Entries expire, and a quiet host may not appear. Windows groups `arp -a` output by interface. macOS also uses `arp -a`, but reports incomplete entries differently. To make a specific host appear, add it with `--targets` so a bounded probe runs. Treat a missing neighbor as unknown, not absent.
+
+**Traceroute is not the same on every system.** Linux and macOS call `traceroute -n -w 1 -q 1 -m 8` (UDP probes by default). Windows calls `tracert -d -w 1000 -h 8` (ICMP by default). Firewalls drop these probes often, so `*` hops are expected. When generating example data on another OS, use `--platform linux` or `--platform windows` to select the command syntax, and raise `--timeout` on slow links.
+
+**GitHub Pages.** In the repository, open Settings -> Pages -> Build and deployment -> Source and select "GitHub Actions". Push to `main`. The workflow in `.github/workflows/pages.yml` publishes `site/` and the site is served at https://MT25MB.github.io/TraceToPT/. If the first deploy does not start, check that Pages is enabled for the repository and that the workflow has completed.
 
 ## Tests
 
