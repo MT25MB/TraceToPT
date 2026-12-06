@@ -324,6 +324,24 @@ def test_cli_export_malformed_topology_exits_nonzero(tmp_path, capsys):
     assert not (out_dir / "pt_wiring_manifest.json").exists()
 
 
+def test_empty_topology_exports_without_crashing(tmp_path):
+    empty = {
+        "schema_version": "1.0",
+        "nodes": [],
+        "links": [],
+        "source": {},
+        "_validation": {"checks": [], "discrepancies": []},
+    }
+    results = run_exporters(
+        ["manifest", "ios-bundle", "json-bundle"], empty, tmp_path
+    )
+    assert [result.exporter for result in results] == ["manifest", "ios-bundle", "json-bundle"]
+    assert all(not result.skipped for result in results)
+    manifest = read_json(tmp_path / "pt_wiring_manifest.json")
+    assert manifest["devices"] == [] and manifest["cables"] == []
+    assert (tmp_path / "topology_report.md").stat().st_size > 0
+
+
 def test_cli_list_exporters(capsys):
     assert main(["export", "--list-exporters"]) == 0
     output = capsys.readouterr().out

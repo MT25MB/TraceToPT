@@ -34,6 +34,27 @@ def test_site_and_web_local_references_resolve():
         assert missing == [], f"{bundle} has broken references: {missing}"
 
 
+def test_docs_reference_existing_paths():
+    docs = (
+        "README.md",
+        "CONTRIBUTING.md",
+        "SECURITY.md",
+        "site/README.md",
+        "examples/README.md",
+    )
+    prefixes = ("src/", "tests/", "web/", "site/", "examples/", ".github/")
+    known_files = {"pyproject.toml", "README.md", "LICENSE", "CONTRIBUTING.md", "SECURITY.md"}
+    # Paths the reader is told to create, not files shipped in the repository.
+    created_by_reader = {"web/topology.json"}
+    for name in docs:
+        text = (ROOT / name).read_text(encoding="utf-8")
+        for token in re.findall(r"`([A-Za-z0-9_./-]+)`", text):
+            if token in created_by_reader:
+                continue
+            if token.startswith(prefixes) or token in known_files:
+                assert (ROOT / token).exists(), f"{name} references missing path {token}"
+
+
 def test_bundles_have_no_generated_scan_outputs():
     for bundle in ("site", "web"):
         base = ROOT / bundle
