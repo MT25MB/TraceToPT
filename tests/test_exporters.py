@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import copy
 import json
 from pathlib import Path
 
@@ -26,7 +27,7 @@ from tracetopt.exporters import (
     unregister,
 )
 from tracetopt.exporters.base import ExportResult, validate_topology_for_export
-from tracetopt.io_utils import read_json
+from tracetopt.io_utils import read_json, write_json
 from tracetopt.topology import validate_topology_schema
 
 
@@ -130,6 +131,58 @@ def test_sample_topology_is_exportable():
     for name in ("examples/sample_topology.json", "site/sample_topology.json"):
         data = json.loads((root / name).read_text(encoding="utf-8"))
         assert validate_topology_for_export(data) == []
+
+
+def test_sample_topology_round_trips_coordinates_and_exports(tmp_path):
+    root = Path(__file__).resolve().parents[1]
+    sample = json.loads((root / "examples" / "sample_topology.json").read_text(encoding="utf-8"))
+    site_copy = json.loads((root / "site" / "sample_topology.json").read_text(encoding="utf-8"))
+    assert sample == site_copy
+    assert validate_topology_schema(sample) == []
+    assert validate_topology_for_export(sample) == []
+
+    updated = copy.deepcopy(sample)
+    for index, node in enumerate(updated["nodes"]):
+        x = 40 + (index % 4) * 260
+        y = 40 + (index // 4) * 140
+        node["canvas_position"] = {"x": x, "y": y}
+
+    path = write_json(tmp_path / "topology.json", updated)
+    reloaded = read_json(path)
+    assert validate_topology_schema(reloaded) == []
+    assert validate_topology_for_export(reloaded) == []
+
+    for original, node in zip(sample["nodes"], reloaded["nodes"]):
+        for field in ("id", "label", "role", "addresses", "mac", "evidence",
+                      "vendor_hint", "confidence", "pt_mapping"):
+            assert node[field] == original[field]
+        position = node["canvas_position"]
+        assert position["x"] % 20 == 0 and position["y"] % 20 == 0
+
+    validation = read_json(root / "examples" / "validation.example.json")
+    context = dict(reloaded)
+    context["_validation"] = validation
+    out_dir = tmp_path / "exports"
+    results = run_exporters(
+        ["manifest", "ios-bundle", "json-bundle"], context, out_dir
+    )
+    assert all(not result.skipped for result in results)
+    for name in (
+        "pt_wiring_manifest.json",
+        "pt_script_commands.txt",
+        "validation.json",
+        "topology_report.md",
+    ):
+        assert (out_dir / name).stat().st_size > 0
+
+
+def test_site_and_web_bundles_reference_sample_topology():
+    root = Path(__file__).resolve().parents[1]
+    assert "sample_topology.json" in (root / "site" / "config.js").read_text(encoding="utf-8")
+    assert (root / "site" / "sample_topology.json").exists()
+    web = (root / "web" / "topology_viewer.html").read_text(encoding="utf-8")
+    assert "topology.json" in web
+    assert "Export coordinates" in web
 
 
 def test_validation_rejects_malformed_topology_before_writes(tmp_path):
