@@ -40,7 +40,7 @@ jobs:
           python -m pip install -e . pyinstaller
       - name: Build executable
         run: python -m PyInstaller packaging/windows/tracetopt.spec --clean --noconfirm
-      - name: Smoke test executable
+      - name: Smoke test executables
         run: |
           .\dist\tracetopt.exe --version
           .\dist\tracetopt.exe all --list-exporters
@@ -49,7 +49,9 @@ jobs:
           foreach ($f in @("topology.json","validation.json","topology_report.md","pt_wiring_manifest.json","pt_script_commands.txt")) {
             if (-not (Test-Path (Join-Path $out $f))) { throw "missing $f" }
           }
-      - name: Attach executable to the release
+          $gui = Start-Process -FilePath .\dist\tracetopt-gui.exe -ArgumentList '--self-check' -Wait -PassThru
+          if ($gui.ExitCode -ne 0) { throw "GUI self-check failed: $($gui.ExitCode)" }
+      - name: Attach executables to the release
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release upload "${{ github.ref_name }}" dist/tracetopt.exe --clobber
+        run: gh release upload "${{ github.ref_name }}" dist/tracetopt.exe dist/tracetopt-gui.exe --clobber

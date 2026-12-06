@@ -42,16 +42,18 @@ python -m pip install -e ".[dev]"     # dev extra adds pytest and ruff
 
 ### Windows executable
 
-A single-file `tracetopt.exe` can be built with PyInstaller. It bundles Python
-and the built-in exporters, so the target machine needs no Python install.
-Build it on Windows from the repository root:
+Two single-file executables can be built with PyInstaller: `tracetopt.exe` for
+the CLI and `tracetopt-gui.exe` for the desktop GUI. They bundle Python and the
+built-in exporters, so the target machine needs no Python install. Build them
+on Windows from the repository root:
 
 ```powershell
 python -m pip install pyinstaller
 python -m PyInstaller packaging/windows/tracetopt.spec --clean --noconfirm
 ```
 
-The output is `dist\tracetopt.exe`. Run it like the module:
+The output is `dist\tracetopt.exe` and `dist\tracetopt-gui.exe`. Run the CLI
+like the module:
 
 ```powershell
 .\dist\tracetopt.exe --version
@@ -61,11 +63,29 @@ The output is `dist\tracetopt.exe`. Run it like the module:
   --exporters json-bundle,ios-bundle,manifest
 ```
 
-The executable is unsigned, so Windows SmartScreen may warn on first run. Use
-"More info" then "Run anyway" only for a build you trust. The one-file build
-unpacks into a temporary directory at startup, so it starts slower than the
-Python install. The release workflow builds the exe on Windows and attaches it
-to `v*` releases.
+Launch the GUI by double-clicking `tracetopt-gui.exe`, or run its self-check
+from a terminal:
+
+```powershell
+$proc = Start-Process .\dist\tracetopt-gui.exe -ArgumentList '--self-check' -Wait -PassThru
+$proc.ExitCode
+```
+
+The executables are unsigned, so Windows SmartScreen may warn on first run.
+Use "More info" then "Run anyway" only for a build you trust. The one-file
+build unpacks into a temporary directory at startup, so it starts slower than
+the Python install. The release workflow builds both executables on Windows
+and attaches them to `v*` releases.
+
+### Desktop GUI
+
+`tracetopt-gui` (or `python -m tracetopt.gui`) is a small tkinter window. It can
+pick a `topology.json` or the sample, set an output folder, toggle refinement,
+strict exit codes, offline probes, and exporters, then run the matching CLI
+commands. It shows `topology_report.md` and `pt_script_commands.txt` in tabs and
+opens the topology visualizer in the browser. Live discovery asks for
+confirmation first. tkinter ships with Python on Windows and macOS; on Linux
+install your distribution's `python3-tk` package.
 
 ## Quickstart
 
