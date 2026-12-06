@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "tracetopt"
-version = "0.2.0"
+version = "0.3.0"
 description = "Passive live-network discovery to Cisco Packet Tracer topology export"
 readme = "README.md"
 requires-python = ">=3.10"
