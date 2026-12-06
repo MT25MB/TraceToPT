@@ -105,6 +105,29 @@ Third-party adapters can call `register()` or use the `tracetopt.exporters`
 entry-point group. Packet Tracer automation belongs in a separate optional
 adapter, so it cannot break a default run.
 
+### Writing a custom exporter
+
+See [`examples/custom_exporter.py`](examples/custom_exporter.py) for a complete
+adapter. It subclasses `BaseExporter`, declares `name`, `description`,
+`output_extensions`, and `output_patterns`, then implements
+`export(topology, out_dir) -> ExportResult`. It calls
+`require_exportable_topology()` before writing so a malformed topology fails
+before any file is created. Nothing in discovery, validation, or IOS generation
+needs to change.
+
+```python
+from tracetopt.exporters import register
+from examples.custom_exporter import MarkdownSummaryExporter
+
+register(MarkdownSummaryExporter)
+# Now "markdown-summary" is valid in --exporters.
+```
+
+An optional local Packet Tracer automation adapter can follow the same shape.
+Keep its configuration in environment variables and raise `ExportError` with a
+`missing_dependency` when it is not configured. An unconfigured adapter is
+skipped in the summary without stopping the other exporters.
+
 Useful flags:
 
 - `--platform linux|windows` overrides command syntax (helpful when generating

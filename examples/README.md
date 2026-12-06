@@ -24,6 +24,7 @@ inside the published folder.
 | `pt_script_commands.example.txt` | Annotated placement/cabling/CLI instructions |
 | `refined_topology.example.json` | Rule-based proposals under `inferred` blocks |
 | `refinement_report.example.md` | Readable summary of those proposals |
+| `custom_exporter.py` | Runnable example of a third-party exporter adapter |
 
 To view the example interactively, copy `topology.example.json` to
 `web/topology.json` and open `web/topology_viewer.html` in a browser, or use

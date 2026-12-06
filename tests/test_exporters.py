@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import copy
+import importlib.util
 import json
 from pathlib import Path
 
@@ -41,6 +42,42 @@ def test_registry_contains_builtin_adapters():
         assert exporter.output_extensions
         assert exporter.output_patterns
         assert callable(exporter.export)
+
+
+def test_custom_exporter_registers_and_runs_with_builtins(topology, tmp_path):
+    root = Path(__file__).resolve().parents[1]
+    spec = importlib.util.spec_from_file_location(
+        "custom_exporter_example", root / "examples" / "custom_exporter.py"
+    )
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    adapter = module.MarkdownSummaryExporter()
+
+    register(adapter)
+    try:
+        assert get_exporter("markdown-summary") is adapter
+        context = dict(topology)
+        context["_validation"] = {"checks": [], "discrepancies": []}
+        results = run_exporters(
+            ["markdown-summary", "json-bundle", "ios-bundle", "manifest"],
+            context,
+            tmp_path,
+        )
+    finally:
+        unregister("markdown-summary")
+
+    assert [result.exporter for result in results] == [
+        "markdown-summary",
+        "json-bundle",
+        "ios-bundle",
+        "manifest",
+    ]
+    assert all(not result.skipped for result in results)
+    summary = (tmp_path / "topology_summary.md").read_text(encoding="utf-8")
+    assert summary.startswith("# Topology summary")
+    assert "Nodes:" in summary
+    assert (tmp_path / "pt_wiring_manifest.json").exists()
+    assert (tmp_path / "topology_report.md").exists()
 
 
 def test_unknown_exporter_reports_available_names():
