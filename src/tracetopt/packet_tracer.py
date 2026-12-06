@@ -131,6 +131,18 @@ def build_wiring_manifest(
     }
 
 
+def _cable_guidance(cable_type: str | None) -> str:
+    if cable_type == "Copper Crossover":
+        return "Use a crossover cable between like device classes."
+    if cable_type == "Serial DCE":
+        return "Add a serial module to both routers. Set clock rate 64000 on the DCE end."
+    if cable_type == "Fiber":
+        return "Use fiber with matching GBIC or SFP modules on both ends."
+    if cable_type == "Copper Straight-Through":
+        return "Use a straight-through copper cable for this Ethernet link."
+    return "Logical L3 path only. No physical cable was observed; do not draw one automatically."
+
+
 def render_script_commands(
     topology: dict[str, Any],
     manifest: dict[str, Any] | None = None,
@@ -191,7 +203,7 @@ def render_script_commands(
             f"#   type: {cable.get('type')} | evidence: {', '.join(cable.get('evidence') or []) or 'none'}"
             f" | confidence: {(cable.get('confidence') or {}).get('score', '?')}"
         )
-        lines.append("#   Use a straight-through copper cable for simulated Ethernet links.")
+        lines.append(f"#   {_cable_guidance(cable.get('type'))}")
 
     lines.extend(
         [

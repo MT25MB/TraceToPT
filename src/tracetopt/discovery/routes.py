@@ -114,11 +114,51 @@ def _parse_route_print(stdout: str) -> list[Route]:
     return routes
 
 
+def _parse_netstat_rn(stdout: str) -> list[Route]:
+    """Parse the macOS/BSD ``netstat -rn -f inet`` table."""
+
+    routes: list[Route] = []
+    in_table = False
+    for line in stdout.splitlines():
+        if line.strip() == "Internet:":
+            in_table = True
+            continue
+        if not in_table:
+            continue
+        parts = line.split()
+        if len(parts) < 4:
+            continue
+        destination = _valid_destination(parts[0])
+        if not destination:
+            continue
+        gateway = parts[1]
+        via: str | None = None
+        try:
+            ipaddress.IPv4Address(gateway)
+            via = gateway
+        except ValueError:
+            via = None
+        routes.append(
+            Route(
+                destination=destination,
+                via=via,
+                dev=parts[3],
+                metric=0,
+                protocol=None,
+                scope=None,
+            )
+        )
+    return routes
+
+
 def discover_routes(runner: CommandRunner, platform_token: str | None = None) -> list[Route]:
     os_name = platform_token or host_platform()
     if os_name == "windows":
         result = runner.run(["route", "print", "-4"])
         return _parse_route_print(result.stdout)
+    if os_name == "darwin":
+        result = runner.run(["netstat", "-rn", "-f", "inet"])
+        return _parse_netstat_rn(result.stdout)
     result = runner.run(["ip", "-j", "-4", "route", "show"])
     return _parse_ip_route_json(result.stdout)
 
@@ -132,4 +172,10 @@ def default_gateway(routes: list[Route]) -> Route | None:
     return min(defaults, key=lambda r: (r.metric, r.via or "", r.dev or ""))
 
 
-__all__ = ["_parse_ip_route_json", "_parse_route_print", "default_gateway", "discover_routes"]
+__all__ = [
+    "_parse_ip_route_json",
+    "_parse_netstat_rn",
+    "_parse_route_print",
+    "default_gateway",
+    "discover_routes",
+]

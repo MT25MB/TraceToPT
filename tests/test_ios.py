@@ -34,6 +34,23 @@ def test_switch_and_l3_hop_configs(topology):
     assert combined.count("REVIEW BEFORE APPLYING") == len(topology["nodes"])
 
 
+def test_dual_homed_host_uses_first_non_loopback_address():
+    node = {
+        "id": "node_local",
+        "label": "dual-homed host",
+        "role": "host",
+        "addresses": ["127.0.0.1/8", "192.0.2.10/24", "198.51.100.10/24"],
+        "mac": None,
+        "evidence": [],
+        "vendor_hint": {},
+        "confidence": {"score": 1.0, "level": "high", "reasons": []},
+        "pt_mapping": {"device_type": "pc", "interface_hint": "FastEthernet0", "role": "host"},
+    }
+    config = config_for_node({"nodes": [node], "links": [], "source": {}}, node)
+    assert "ip address 192.0.2.10 255.255.255.0" in config
+    assert "127.0.0.1" not in config
+
+
 def test_switch_config_uses_switchport_commands():
     switch = {
         "id": "node_switch",

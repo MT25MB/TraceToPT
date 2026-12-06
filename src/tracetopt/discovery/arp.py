@@ -14,10 +14,13 @@ from .runner import CommandRunner, host_platform
 def normalise_mac(value: str | None) -> str | None:
     if not value:
         return None
-    parts = re.findall(r"[0-9a-fA-F]{2}", value)
+    match = re.search(r"(?:[0-9a-fA-F]{1,2}[:-]){5}[0-9a-fA-F]{1,2}", value)
+    if not match:
+        return None
+    parts = re.split(r"[:-]", match.group(0))
     if len(parts) != 6:
         return None
-    return ":".join(p.lower() for p in parts)
+    return ":".join(part.lower().zfill(2) for part in parts)
 
 
 def _valid_ipv4(value: Any) -> str | None:
@@ -62,25 +65,44 @@ def _parse_arp_a(stdout: str) -> list[Neighbor]:
     row = re.compile(
         r"^\s*([0-9]+\.[0-9]+\.[0-9]+\.[0-9]+)\s+([0-9a-fA-F\-]{17})\s+(\w+)"
     )
+    # macOS prints "? (IP) at MAC on en0 ifscope [ethernet]".
+    macos_row = re.compile(
+        r"^\s*\??\s*\(?([0-9]+\.[0-9]+\.[0-9]+\.[0-9]+)\)?\s+at\s+"
+        r"([0-9a-fA-F:-]+|\(incomplete\))"
+        r"(?:\s+on\s+(\S+))?",
+        re.IGNORECASE,
+    )
     for line in stdout.splitlines():
         header_match = header.match(line)
         if header_match:
             dev = header_match.group(1)
             continue
         match = row.match(line)
-        if not match:
+        if match:
+            ip = _valid_ipv4(match.group(1))
+            mac = normalise_mac(match.group(2))
+            if ip and mac and mac != "00:00:00:00:00:00":
+                neighbors.append(
+                    Neighbor(ipv4=ip, mac=mac, dev=dev, state=match.group(3).lower())
+                )
             continue
-        ip = _valid_ipv4(match.group(1))
-        mac = normalise_mac(match.group(2))
+
+        macos_match = macos_row.match(line)
+        if not macos_match:
+            continue
+        ip = _valid_ipv4(macos_match.group(1))
+        mac = normalise_mac(macos_match.group(2))
         if not ip or not mac or mac == "00:00:00:00:00:00":
             continue
-        neighbors.append(Neighbor(ipv4=ip, mac=mac, dev=dev, state=match.group(3).lower()))
+        neighbors.append(
+            Neighbor(ipv4=ip, mac=mac, dev=macos_match.group(3), state="arp")
+        )
     return neighbors
 
 
 def discover_neighbors(runner: CommandRunner, platform_token: str | None = None) -> list[Neighbor]:
     os_name = platform_token or host_platform()
-    if os_name == "windows":
+    if os_name in {"windows", "darwin"}:
         result = runner.run(["arp", "-a"])
         parsed = _parse_arp_a(result.stdout)
     else:

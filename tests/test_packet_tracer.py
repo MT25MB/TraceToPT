@@ -65,6 +65,38 @@ def test_manifest_skips_dangling_links(topology):
     assert all(cable["id"] != "link_bogus" for cable in manifest["cables"])
 
 
+def test_script_cable_guidance_matches_cable_type():
+    manifest = {
+        "devices": [],
+        "cables": [
+            {
+                "id": "cable_serial",
+                "type": "Serial DCE",
+                "endpoints": [
+                    {"device": "r1", "port": "Serial0/0/0"},
+                    {"device": "r2", "port": "Serial0/0/0"},
+                ],
+                "evidence": ["traceroute"],
+                "confidence": {"score": 0.6},
+            },
+            {
+                "id": "cable_cross",
+                "type": "Copper Crossover",
+                "endpoints": [
+                    {"device": "pc1", "port": "FastEthernet0"},
+                    {"device": "pc2", "port": "FastEthernet0"},
+                ],
+                "evidence": ["arp"],
+                "confidence": {"score": 0.8},
+            },
+        ],
+    }
+    text = render_script_commands({"nodes": []}, manifest)
+    assert "Set clock rate 64000 on the DCE end" in text
+    assert "Use a crossover cable between like device classes" in text
+    assert "Use a straight-through copper cable for simulated Ethernet links." not in text
+
+
 def test_manifest_warns_about_end_device_port_limits(topology):
     manifest = build_wiring_manifest(topology)
     assert any("typically exposes one FastEthernet port" in w for w in manifest["warnings"])
