@@ -153,10 +153,12 @@
   function initialPositions(nodes) {
     const positions = {};
     nodes.forEach((node, index) => {
-      positions[node.id] = {
-        x: snap(80 + (index % 4) * 280),
-        y: snap(80 + Math.floor(index / 4) * 150)
-      };
+      const saved = node.canvas_position || {};
+      const x = Number(saved.x);
+      const y = Number(saved.y);
+      positions[node.id] = Number.isFinite(x) && Number.isFinite(y)
+        ? { x: snap(x), y: snap(y) }
+        : { x: snap(80 + (index % 4) * 280), y: snap(80 + Math.floor(index / 4) * 150) };
     });
     return positions;
   }
@@ -432,23 +434,55 @@
     }
   }
 
-  function loadTopology(topology) {
-    if (!topology || !Array.isArray(topology.nodes)) {
-      setStatus("Invalid topology: missing nodes array");
+  function applyCoordinates(coordinates) {
+    if (!state.topology) {
+      setStatus("This file holds node coordinates. Load topology.json first, then load it again.");
       return;
     }
-    state.topology = topology;
-    state.nodes = topology.nodes.slice();
-    state.links = (topology.links || []).slice();
-    state.positions = initialPositions(state.nodes);
-    state.selected = null;
-    state.ios = {};
-    state.attached = {};
-    state.nodes.forEach(node => { state.ios[node.id] = starterIos(node, topology); });
-    detailBody.innerHTML = '<p class="hint">Select a node to see its details.</p>';
+    let applied = 0;
+    Object.keys(coordinates).forEach(id => {
+      const point = coordinates[id] || {};
+      const x = Number(point.x);
+      const y = Number(point.y);
+      if (!state.positions[id] || !Number.isFinite(x) || !Number.isFinite(y)) return;
+      state.positions[id] = { x: snap(x), y: snap(y) };
+      applied += 1;
+    });
     drawLinks();
     drawNodes();
-    setStatus("Loaded " + state.nodes.length + " nodes · " + state.links.length + " links");
+    setStatus("Applied " + applied + " coordinate(s) to the current topology");
+  }
+
+  function loadTopology(topology) {
+    if (!topology || typeof topology !== "object" || Array.isArray(topology)) {
+      setStatus("Unrecognised JSON: expected an object from topology.json");
+      return;
+    }
+    if (Array.isArray(topology.nodes)) {
+      state.topology = topology;
+      state.nodes = topology.nodes.slice();
+      state.links = (topology.links || []).slice();
+      state.positions = initialPositions(state.nodes);
+      state.selected = null;
+      state.ios = {};
+      state.attached = {};
+      state.nodes.forEach(node => { state.ios[node.id] = starterIos(node, topology); });
+      detailBody.innerHTML = '<p class="hint">Select a node to see its details.</p>';
+      drawLinks();
+      drawNodes();
+      setStatus("Loaded " + state.nodes.length + " nodes · " + state.links.length + " links");
+      return;
+    }
+    if (topology.nodes && typeof topology.nodes === "object") {
+      // Coordinate export: {nodes: {id: {x, y}}}.
+      applyCoordinates(topology.nodes);
+      return;
+    }
+    if (Array.isArray(topology.devices)) {
+      setStatus("This is a pt_wiring_manifest.json, not a topology. Load topology.json instead.");
+      return;
+    }
+    setStatus("Unrecognised JSON. Expected topology.json with a nodes array.");
   }
 
   function download(name, text, mime) {
