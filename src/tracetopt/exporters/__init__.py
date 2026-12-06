@@ -12,7 +12,14 @@ from collections.abc import Iterable
 from pathlib import Path
 from typing import Any
 
-from .base import BaseExporter, ExportError, ExportResult, TopologyExporter
+from .base import (
+    BaseExporter,
+    ExportError,
+    ExportResult,
+    ExportValidationError,
+    TopologyExporter,
+    require_exportable_topology,
+)
 from .ios_bundle import IosBundleExporter
 from .json_bundle import JsonBundleExporter
 from .manifest import ManifestExporter
@@ -119,6 +126,7 @@ def run_exporters(
 ) -> list[ExportResult]:
     """Run exporters in order, recording skips instead of aborting the batch."""
 
+    require_exportable_topology(topology)
     results: list[ExportResult] = []
     for name in names:
         try:
@@ -151,6 +159,7 @@ __all__ = [
     "BaseExporter",
     "ExportError",
     "ExportResult",
+    "ExportValidationError",
     "ExporterNotFound",
     "TopologyExporter",
     "available_exporters",
@@ -158,6 +167,7 @@ __all__ = [
     "load_entry_points",
     "load_exporters",
     "register",
+    "require_exportable_topology",
     "run_exporters",
     "unregister",
 ]

@@ -7,7 +7,7 @@ from typing import Any
 
 from ..io_utils import write_json, write_text
 from ..packet_tracer import build_wiring_manifest, render_script_commands
-from .base import BaseExporter, ExportResult
+from .base import BaseExporter, ExportResult, require_exportable_topology
 
 
 class ManifestExporter(BaseExporter):
@@ -17,6 +17,7 @@ class ManifestExporter(BaseExporter):
     output_patterns = ("pt_wiring_manifest.json", "pt_script_commands.txt")
 
     def export(self, topology: dict[str, Any], out_dir: Path) -> ExportResult:
+        require_exportable_topology(topology, self.name)
         result = ExportResult(exporter=self.name)
         manifest = build_wiring_manifest(
             topology, coordinates=topology.get("_coordinates")

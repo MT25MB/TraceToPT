@@ -93,9 +93,12 @@ python -m tracetopt all --out-dir lab_output --exporters manifest,ios-bundle,jso
 
 `--exporters` accepts comma-separated names or repeated flags. Unknown names
 are rejected before any network scan with exit code 2 and a message listing
-the available names. Exporters that are registered but missing configuration
-are skipped in the run summary. `--strict` makes `all` or `export` return exit
-code 1 when validation reports discrepancies or an exporter is skipped.
+the available names. The topology is checked before any exporter writes a file.
+A bad `canvas_position`, duplicate node id, or link to a missing node is
+reported with the field name and exits with code 2. Exporters that are
+registered but missing configuration are skipped in the run summary. `--strict`
+makes `all` or `export` return exit code 1 when validation reports discrepancies
+or an exporter is skipped.
 `--list-exporters` prints each adapter's files and exits without scanning.
 
 Third-party adapters can call `register()` or use the `tracetopt.exporters`

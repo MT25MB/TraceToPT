@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import json
 from pathlib import Path
 
 import pytest
@@ -122,6 +123,78 @@ def test_run_exporters_skips_unconfigured_adapter(topology, tmp_path):
     assert results[1].skipped
     assert "not configured" in (results[1].reason or "")
     assert (tmp_path / "pt_wiring_manifest.json").exists()
+
+
+def test_validation_rejects_malformed_topology_before_writes(tmp_path):
+    broken = {
+        "schema_version": "1.0",
+        "nodes": [
+            {"id": "n1", "canvas_position": {"x": "left", "y": 20}},
+            {"id": "n1", "confidence": {"score": 4}},
+        ],
+        "links": [{"source": "n1", "target": "missing"}],
+    }
+    with pytest.raises(Exception) as exc:
+        run_exporters(["manifest", "json-bundle"], broken, tmp_path)
+    message = str(exc.value)
+    assert "canvas_position" in message
+    assert "duplicate node id" in message
+    assert "confidence.score" in message
+    assert "target must reference" in message
+    assert not list(tmp_path.iterdir())
+
+
+def test_adapter_export_validates_topology_directly(tmp_path):
+    broken = {"schema_version": "1.0", "nodes": [{"id": "n1"}], "links": []}
+    broken["nodes"][0]["canvas_position"] = {"x": 10, "y": "up"}
+    with pytest.raises(Exception) as exc:
+        get_exporter("manifest").export(broken, tmp_path)
+    assert "canvas_position" in str(exc.value)
+    assert not list(tmp_path.iterdir())
+
+
+def test_missing_optional_fields_are_tolerated(tmp_path):
+    minimal = {
+        "schema_version": "1.0",
+        "nodes": [{"id": "n1", "addresses": ["192.0.2.10/24"]}],
+        "links": [],
+        "_validation": {},
+    }
+    results = run_exporters(
+        ["manifest", "ios-bundle", "json-bundle"], minimal, tmp_path
+    )
+    assert all(not result.skipped for result in results)
+    assert (tmp_path / "pt_wiring_manifest.json").exists()
+    assert (tmp_path / "topology_report.md").exists()
+    assert (tmp_path / "validation.json").exists()
+
+
+def test_cli_export_malformed_topology_exits_nonzero(tmp_path, capsys):
+    path = tmp_path / "broken.json"
+    path.write_text(
+        json.dumps(
+            {
+                "schema_version": "1.0",
+                "nodes": [{"id": "n1", "canvas_position": {"x": 10, "y": "up"}}],
+                "links": [],
+            }
+        ),
+        encoding="utf-8",
+    )
+    out_dir = tmp_path / "out"
+    assert main(
+        [
+            "export",
+            "--topology",
+            str(path),
+            "--out-dir",
+            str(out_dir),
+            "--exporters",
+            "manifest",
+        ]
+    ) == 2
+    assert "canvas_position" in capsys.readouterr().err
+    assert not (out_dir / "pt_wiring_manifest.json").exists()
 
 
 def test_cli_list_exporters(capsys):

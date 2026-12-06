@@ -8,7 +8,7 @@ from typing import Any
 from ..io_utils import write_text
 from ..ios import generate_ios_configs, join_ios_configs
 from ..report import render_report
-from .base import BaseExporter, ExportResult
+from .base import BaseExporter, ExportResult, require_exportable_topology
 
 
 class IosBundleExporter(BaseExporter):
@@ -18,6 +18,7 @@ class IosBundleExporter(BaseExporter):
     output_patterns = ("topology_report.md", "ios_configs/*.ios", "ios_configs/ios_bundle.txt")
 
     def export(self, topology: dict[str, Any], out_dir: Path) -> ExportResult:
+        require_exportable_topology(topology, self.name)
         result = ExportResult(exporter=self.name)
         result.add(
             write_text(

@@ -16,6 +16,7 @@ from .discovery import discover
 from .discovery.oui import load_oui_file
 from .discovery.runner import CommandRunner
 from .exporters import (
+    ExportError,
     available_exporters,
     get_exporter,
     load_exporters,
@@ -189,7 +190,11 @@ def _command_export(args: argparse.Namespace) -> int:
         context["_validation"] = read_json(args.validation)
     if args.coordinates:
         context["_coordinates"] = read_json(args.coordinates)
-    results = run_exporters(names, context, Path(args.out_dir))
+    try:
+        results = run_exporters(names, context, Path(args.out_dir))
+    except ExportError as exc:
+        print(f"Error: {exc}", file=sys.stderr)
+        return 2
     _report_results(results)
     if args.strict and any(result.skipped for result in results):
         return 1
@@ -244,7 +249,11 @@ def _command_all(args: argparse.Namespace) -> int:
     )
     context = dict(topology)
     context["_validation"] = validation.to_dict()
-    results = run_exporters(names, context, out_dir)
+    try:
+        results = run_exporters(names, context, out_dir)
+    except ExportError as exc:
+        print(f"Error: {exc}", file=sys.stderr)
+        return 2
     if args.refine:
         _write_refinement(topology, out_dir, llm_enabled=not args.no_llm)
 

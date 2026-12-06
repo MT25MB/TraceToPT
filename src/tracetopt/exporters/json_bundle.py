@@ -6,7 +6,12 @@ from pathlib import Path
 from typing import Any
 
 from ..io_utils import write_json
-from .base import BaseExporter, ExportError, ExportResult
+from .base import (
+    BaseExporter,
+    ExportError,
+    ExportResult,
+    require_exportable_topology,
+)
 
 
 class JsonBundleExporter(BaseExporter):
@@ -16,6 +21,7 @@ class JsonBundleExporter(BaseExporter):
     output_patterns = ("topology.json", "validation.json")
 
     def export(self, topology: dict[str, Any], out_dir: Path) -> ExportResult:
+        require_exportable_topology(topology, self.name)
         validation = topology.get("_validation")
         if not isinstance(validation, dict):
             raise ExportError(
