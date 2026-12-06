@@ -459,9 +459,26 @@
       return;
     }
     if (Array.isArray(topology.nodes)) {
+      const seen = new Set();
+      for (let index = 0; index < topology.nodes.length; index += 1) {
+        const node = topology.nodes[index];
+        const id = node && node.id;
+        if (typeof id !== "string" || !id.trim()) {
+          setStatus("Invalid topology: nodes[" + index + "] has no string id");
+          return;
+        }
+        if (seen.has(id)) {
+          setStatus("Invalid topology: duplicate node id '" + id + "'");
+          return;
+        }
+        seen.add(id);
+      }
       state.topology = topology;
       state.nodes = topology.nodes.slice();
-      state.links = (topology.links || []).slice();
+      const allLinks = Array.isArray(topology.links) ? topology.links : [];
+      state.links = allLinks.filter(link =>
+        link && seen.has(link.source) && seen.has(link.target));
+      const skipped = allLinks.length - state.links.length;
       state.positions = initialPositions(state.nodes);
       state.selected = null;
       state.ios = {};
@@ -470,7 +487,10 @@
       detailBody.innerHTML = '<p class="hint">Select a node to see its details.</p>';
       drawLinks();
       drawNodes();
-      setStatus("Loaded " + state.nodes.length + " nodes · " + state.links.length + " links");
+      setStatus(
+        "Loaded " + state.nodes.length + " nodes · " + state.links.length + " links" +
+        (skipped ? " · " + skipped + " link(s) skipped: unknown endpoint" : "")
+      );
       return;
     }
     if (topology.nodes && typeof topology.nodes === "object") {
