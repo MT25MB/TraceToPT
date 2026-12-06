@@ -25,3 +25,31 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: gh release create "${{ github.ref_name }}" dist/* --generate-notes --verify-tag
+
+  windows-exe:
+    needs: build
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - name: Install package and PyInstaller
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -e . pyinstaller
+      - name: Build executable
+        run: python -m PyInstaller packaging/windows/tracetopt.spec --clean --noconfirm
+      - name: Smoke test executable
+        run: |
+          .\dist\tracetopt.exe --version
+          .\dist\tracetopt.exe all --list-exporters
+          $out = Join-Path $env:RUNNER_TEMP "exe-export"
+          .\dist\tracetopt.exe export --topology examples\topology.example.json --validation examples\validation.example.json --out-dir $out --exporters json-bundle,ios-bundle,manifest
+          foreach ($f in @("topology.json","validation.json","topology_report.md","pt_wiring_manifest.json","pt_script_commands.txt")) {
+            if (-not (Test-Path (Join-Path $out $f))) { throw "missing $f" }
+          }
+      - name: Attach executable to the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload "${{ github.ref_name }}" dist/tracetopt.exe --clobber

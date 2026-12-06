@@ -37,8 +37,35 @@ MAC addresses. The static site loads a copy from `site/sample_topology.json`.
 Requires Python 3.10+ and no third-party runtime dependencies.
 
 ```bash
-python -m pip install -e ".[dev]"     # dev extra adds pytest
+python -m pip install -e ".[dev]"     # dev extra adds pytest and ruff
 ```
+
+### Windows executable
+
+A single-file `tracetopt.exe` can be built with PyInstaller. It bundles Python
+and the built-in exporters, so the target machine needs no Python install.
+Build it on Windows from the repository root:
+
+```powershell
+python -m pip install pyinstaller
+python -m PyInstaller packaging/windows/tracetopt.spec --clean --noconfirm
+```
+
+The output is `dist\tracetopt.exe`. Run it like the module:
+
+```powershell
+.\dist\tracetopt.exe --version
+.\dist\tracetopt.exe all --list-exporters
+.\dist\tracetopt.exe export --topology examples\topology.example.json `
+  --validation examples\validation.example.json --out-dir C:\Temp\lab `
+  --exporters json-bundle,ios-bundle,manifest
+```
+
+The executable is unsigned, so Windows SmartScreen may warn on first run. Use
+"More info" then "Run anyway" only for a build you trust. The one-file build
+unpacks into a temporary directory at startup, so it starts slower than the
+Python install. The release workflow builds the exe on Windows and attaches it
+to `v*` releases.
 
 ## Quickstart
 
