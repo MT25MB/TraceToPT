@@ -9,6 +9,8 @@ body:
         Run TraceToPT only on networks you own or are authorized to test.
         Do not include real addresses, MACs, API keys, or scan captures in a
         public issue. Replace them with documentation ranges such as 192.0.2.0/24.
+        For Packet Tracer reports, name the PT version and say whether the
+        problem is in a generated file or in the simulator itself.
   - type: input
     id: version
     attributes:

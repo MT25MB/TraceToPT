@@ -13,6 +13,26 @@ python -m pytest
 The tests use a fake command runner. They do not touch a live network. Do not
 add tests that call `ping`, `traceroute`, `ip`, or `arp` on the host.
 
+## Local CLI checks
+
+Run live discovery only on a host and network you own, or where you have
+written permission. For a CLI check that sends no probes, use `--offline` and
+`--skip-trace`. Write output to a temporary directory outside the checkout so
+scan artifacts are never committed. The files under `examples/` are canned
+data and are safe to load.
+
+```bash
+python -m tracetopt export \
+  --topology examples/topology.example.json \
+  --validation examples/validation.example.json \
+  --out-dir <temporary-directory>
+python -m tracetopt all --out-dir <temporary-directory> --offline --skip-trace --no-llm
+```
+
+Packet Tracer work stays in the planning files. There is no supported import
+API. Do not add GUI automation or IPC control to the default pipeline.
+Simulated IOS is a subset of real IOS, so check generated snippets as text.
+
 ## Code style
 
 - Target Python 3.10 and newer.

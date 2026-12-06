@@ -19,9 +19,11 @@ only when a report cannot be reproduced on current `main`.
 
 ## Reporting a vulnerability
 
-Use GitHub private vulnerability reporting at
-https://github.com/MT25MB/TraceToPT/security/advisories/new. Do not open a
-public issue for a security problem.
+Use GitHub private vulnerability reporting:
+
+<https://github.com/MT25MB/TraceToPT/security/advisories/new>
+
+Do not open a public issue for a security problem.
 
 Include the version, the command you ran, the affected file, and a short proof
 of concept. If the report involves a live network, state your authorization to
@@ -34,5 +36,6 @@ In scope: command injection, unsafe file writes, secret exposure, malformed
 topology or OUI input that crashes the CLI, and unsafe LLM endpoint handling.
 
 Out of scope: findings that require the operator to pass a hostile `--out-dir`
-or `--topology` path on their own machine, and limitations of passive discovery
-that are documented in the README.
+or `--topology` path on their own machine, limitations of passive discovery
+documented in the README, and Packet Tracer simulation fidelity. Packet Tracer
+files are planning text; the simulator does not implement all IOS commands.
