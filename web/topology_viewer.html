@@ -66,6 +66,8 @@
   .legend { position: absolute; left: 12px; bottom: 12px; background: rgba(15,20,27,.85);
             border: 1px solid var(--line); border-radius: 6px; padding: 8px 10px; font-size: 11px; }
   .legend span { margin-right: 10px; }
+  .legend .shape-line { margin-top: 4px; color: var(--muted); }
+  svg { cursor: grab; }
   @media (max-width: 900px) {
     main { flex-direction: column; }
     aside { width: 100%; height: 42vh; flex: 0 0 auto; border-left: none; border-top: 1px solid var(--line); }
@@ -99,6 +101,8 @@
       <span><i class="badge high">HIGH</i> ≥ 0.85</span>
       <span><i class="badge medium">MED</i> ≥ 0.60</span>
       <span><i class="badge low">LOW</i> &lt; 0.60</span>
+      <div class="shape-line">Shapes: router hexagon, switch square, PC pill, server rack, unknown dashed</div>
+      <div class="shape-line">Wheel zooms, drag the background to pan. Drag a node to move it.</div>
     </div>
   </div>
   <aside id="details">
@@ -148,6 +152,46 @@
     point.y = event.clientY;
     const matrix = svg.getScreenCTM();
     return matrix ? point.matrixTransform(matrix.inverse()) : { x: 0, y: 0 };
+  }
+
+  const VIEW_LIMITS = { minWidth: 200, maxWidth: 6000 };
+  let pan = null;
+  let suppressClick = false;
+
+  function currentView() {
+    const parts = (svg.getAttribute("viewBox") || "0 0 1200 800").trim().split(/\s+/).map(Number);
+    return { x: parts[0] || 0, y: parts[1] || 0, width: parts[2] || 1200, height: parts[3] || 800 };
+  }
+
+  function setView(view) {
+    const width = Math.max(VIEW_LIMITS.minWidth, Math.min(VIEW_LIMITS.maxWidth, view.width));
+    const scale = width / view.width;
+    const height = view.height * scale;
+    svg.setAttribute("viewBox", [view.x, view.y, width, height].join(" "));
+  }
+
+  function fitToContent() {
+    if (!state.nodes.length) return;
+    const xs = state.nodes.map(node => nodePosition(node.id).x);
+    const ys = state.nodes.map(node => nodePosition(node.id).y);
+    const minX = Math.min.apply(null, xs) - 140;
+    const minY = Math.min.apply(null, ys) - 90;
+    const width = Math.max(600, Math.max.apply(null, xs) - Math.min.apply(null, xs) + 280);
+    const height = Math.max(400, Math.max.apply(null, ys) - Math.min.apply(null, ys) + 180);
+    setView({ x: minX, y: minY, width: width, height: height });
+  }
+
+  function zoomAt(factor, clientX, clientY) {
+    const view = currentView();
+    const anchor = svgPoint({ clientX: clientX, clientY: clientY });
+    const width = Math.max(VIEW_LIMITS.minWidth, Math.min(VIEW_LIMITS.maxWidth, view.width * factor));
+    const scale = width / view.width;
+    setView({
+      x: anchor.x - (anchor.x - view.x) * scale,
+      y: anchor.y - (anchor.y - view.y) * scale,
+      width: width,
+      height: view.height * scale
+    });
   }
 
   function initialPositions(nodes) {
@@ -216,6 +260,38 @@
 
   function nodePosition(id) { return state.positions[id] || { x: 0, y: 0 }; }
 
+  const SHAPES = {
+    router: "hexagon",
+    switch: "square",
+    pc: "pill",
+    server: "rack",
+    unknown: "dashed"
+  };
+
+  function shapeFor(deviceType) { return SHAPES[deviceType] || "dashed"; }
+
+  function drawShape(group, shape, style) {
+    if (shape === "hexagon") {
+      el("polygon", Object.assign({ points: "-100,0 -84,-34 84,-34 100,0 84,34 -84,34" }, style), group);
+    } else if (shape === "pill") {
+      el("rect", Object.assign({ x: -100, y: -34, width: 200, height: 68, rx: 32 }, style), group);
+    } else if (shape === "rack") {
+      el("rect", Object.assign({ x: -100, y: -34, width: 200, height: 68, rx: 3 }, style), group);
+      [-20, 0, 20].forEach(offset => {
+        el("line", {
+          x1: -96, y1: offset, x2: -90, y2: offset,
+          stroke: style.stroke, "stroke-width": 2, opacity: style.opacity
+        }, group);
+      });
+    } else if (shape === "dashed") {
+      el("rect", Object.assign({
+        x: -100, y: -34, width: 200, height: 68, rx: 8, "stroke-dasharray": "6 4"
+      }, style), group);
+    } else {
+      el("rect", Object.assign({ x: -100, y: -34, width: 200, height: 68, rx: 2 }, style), group);
+    }
+  }
+
   function drawLinks() {
     while (linksLayer.firstChild) linksLayer.removeChild(linksLayer.firstChild);
     state.links.forEach(link => {
@@ -254,13 +330,16 @@
 
       const dimmed = query && String(node.label || "").toLowerCase().indexOf(query) < 0 &&
         String((node.addresses || []).join(" ")).toLowerCase().indexOf(query) < 0;
-      el("rect", {
-        x: -100, y: -34, width: 200, height: 68, rx: 8,
+      const pt = node.pt_mapping || {};
+      const shape = shapeFor(pt.device_type);
+      group.setAttribute("data-device-type", pt.device_type || "unknown");
+      group.setAttribute("data-shape", shape);
+      drawShape(group, shape, {
         fill: state.selected === node.id ? "#233447" : "#1a2430",
         stroke: state.selected === node.id ? "#4cc2ff" : "#3b4a5b",
         "stroke-width": state.selected === node.id ? 2 : 1,
         opacity: dimmed ? 0.35 : 1
-      }, group);
+      });
 
       const label = el("text", { x: -88, y: -10, fill: "#e6edf3", "font-size": 13,
                                  "font-weight": 600, opacity: dimmed ? 0.4 : 1 }, group);
@@ -270,12 +349,11 @@
                                     opacity: dimmed ? 0.4 : 1 }, group);
       subtitle.textContent = ((node.addresses || [])[0] || node.mac || node.role || "").slice(0, 30);
 
-      const pt = node.pt_mapping || {};
       const typeText = el("text", { x: -88, y: 25, fill: "#708298", "font-size": 10,
                                     opacity: dimmed ? 0.4 : 1 }, group);
       typeText.textContent = (pt.pt_model || "?") + " · " + (node.role || "?");
 
-      const badge = el("g", { "class": "confidence-badge", transform: "translate(58,-26)" }, group);
+      const badge = el("g", { "class": "confidence-badge", transform: "translate(86,-34)" }, group);
       el("rect", { x: 0, y: 0, width: 38, height: 16, rx: 8,
                    fill: level === "high" ? "#2ea043" : level === "medium" ? "#d29922" : "#da3633" }, badge);
       const badgeText = el("text", { x: 19, y: 11, "text-anchor": "middle",
@@ -309,6 +387,7 @@
   function startDrag(event, id, group) {
     if (event.button !== undefined && event.button !== 0) return;
     event.preventDefault();
+    event.stopPropagation(); // keep the background pan from starting too
     // Capture must be acquired before any re-render: replacing the node group
     // would release the pointer and break the drag.  selectNode() therefore
     // only repaints styles instead of rebuilding the SVG.
@@ -359,12 +438,17 @@
 
   function paintSelection() {
     document.querySelectorAll("#nodes .node").forEach(group => {
-      const rect = group.querySelector("rect");
-      if (!rect) return;
       const selected = group.getAttribute("data-id") === state.selected;
-      rect.setAttribute("fill", selected ? "#233447" : "#1a2430");
-      rect.setAttribute("stroke", selected ? "#4cc2ff" : "#3b4a5b");
-      rect.setAttribute("stroke-width", selected ? 2 : 1);
+      Array.from(group.children).forEach(child => {
+        const tag = child.tagName;
+        if (tag === "line") {
+          child.setAttribute("stroke", selected ? "#4cc2ff" : "#3b4a5b");
+        } else if (tag === "rect" || tag === "polygon") {
+          child.setAttribute("fill", selected ? "#233447" : "#1a2430");
+          child.setAttribute("stroke", selected ? "#4cc2ff" : "#3b4a5b");
+          child.setAttribute("stroke-width", selected ? 2 : 1);
+        }
+      });
     });
   }
 
@@ -382,19 +466,63 @@
     appendText(detailBody, "h3", "Discovery evidence");
     const dl = document.createElement("dl");
     dl.className = "kv";
+    const vendorHint = node.vendor_hint || {};
+    const pt = node.pt_mapping || {};
     const fields = [
+      ["Node id", node.id],
       ["Role", node.role],
       ["Addresses", (node.addresses || []).join(", ")],
       ["MAC", node.mac],
-      ["OUI vendor", (node.vendor_hint || {}).vendor],
-      ["PT model", (node.pt_mapping || {}).pt_model],
-      ["Interface", (node.pt_mapping || {}).interface_hint]
+      ["OUI vendor", vendorHint.vendor],
+      ["OUI role hint", vendorHint.role_hint],
+      ["OUI source", vendorHint.source],
+      ["PT model", pt.pt_model],
+      ["Interface", pt.interface_hint],
+      ["PT rationale", (pt.rationale || []).join(" ")],
+      ["Evidence", (node.evidence || []).join(", ")]
     ];
     fields.forEach(pair => {
       appendText(dl, "dt", pair[0]);
       appendText(dl, "dd", pair[1]);
     });
     detailBody.appendChild(dl);
+
+    appendText(detailBody, "h3", "Connections");
+    const connections = state.links.filter(link => link.source === id || link.target === id);
+    if (!connections.length) {
+      appendText(detailBody, "p", "No links recorded for this node.", { "class": "hint" });
+    }
+    connections.forEach(link => {
+      const otherId = link.source === id ? link.target : link.source;
+      const other = state.nodes.find(candidate => candidate.id === otherId);
+      const score = (link.confidence || {}).score;
+      appendText(
+        detailBody,
+        "p",
+        "• " + (other ? (other.label || other.id) : otherId) +
+          " (" + (link.type || "unknown") + ", confidence " +
+          (score === undefined ? "?" : score) + ")",
+        { "class": "hint" }
+      );
+    });
+
+    const inferred = node.inferred || {};
+    const inferredKeys = Object.keys(inferred);
+    if (inferredKeys.length) {
+      appendText(detailBody, "h3", "Refinement proposals");
+      inferredKeys.forEach(key => {
+        const proposal = inferred[key] || {};
+        let value = proposal.value;
+        if (value && typeof value === "object") value = JSON.stringify(value);
+        appendText(
+          detailBody,
+          "p",
+          "• " + key + ": " + value + " (" + (proposal.source || "?") +
+            ", confidence " + (proposal.confidence || "?") + ")",
+          { "class": "hint" }
+        );
+      });
+    }
 
     appendText(detailBody, "h3", "Why this confidence");
     (conf.reasons || []).forEach(reason => appendText(detailBody, "p", "• " + reason, { "class": "hint" }));
@@ -487,6 +615,7 @@
       detailBody.innerHTML = '<p class="hint">Select a node to see its details.</p>';
       drawLinks();
       drawNodes();
+      fitToContent();
       setStatus(
         "Loaded " + state.nodes.length + " nodes · " + state.links.length + " links" +
         (skipped ? " · " + skipped + " link(s) skipped: unknown endpoint" : "")
@@ -557,19 +686,57 @@
   });
 
   document.getElementById("btnFit").addEventListener("click", () => {
-    if (!state.nodes.length) return;
-    const xs = state.nodes.map(n => nodePosition(n.id).x);
-    const ys = state.nodes.map(n => nodePosition(n.id).y);
-    const minX = Math.min.apply(null, xs) - 140;
-    const minY = Math.min.apply(null, ys) - 80;
-    const width = Math.max(800, Math.max.apply(null, xs) - Math.min.apply(null, xs) + 280);
-    const height = Math.max(600, Math.max.apply(null, ys) - Math.min.apply(null, ys) + 160);
-    svg.setAttribute("viewBox", minX + " " + minY + " " + width + " " + height);
+    fitToContent();
     setStatus("View fitted to " + state.nodes.length + " nodes");
   });
 
+  svg.addEventListener("wheel", event => {
+    event.preventDefault();
+    zoomAt(event.deltaY > 0 ? 1.1 : 0.9, event.clientX, event.clientY);
+  }, { passive: false });
+
+  svg.addEventListener("pointerdown", event => {
+    if (event.button !== undefined && event.button !== 0) return;
+    const view = currentView();
+    const matrix = svg.getScreenCTM();
+    pan = {
+      pointerId: event.pointerId,
+      startClientX: event.clientX,
+      startClientY: event.clientY,
+      x: view.x,
+      y: view.y,
+      width: view.width,
+      height: view.height,
+      scale: matrix && matrix.a ? matrix.a : 1
+    };
+    suppressClick = false;
+    try { svg.setPointerCapture(event.pointerId); } catch (err) { /* synthetic events */ }
+  });
+
+  svg.addEventListener("pointermove", event => {
+    if (!pan || pan.pointerId !== event.pointerId) return;
+    const dx = event.clientX - pan.startClientX;
+    const dy = event.clientY - pan.startClientY;
+    if (Math.abs(dx) + Math.abs(dy) > 3) suppressClick = true;
+    setView({
+      x: pan.x - dx * pan.scale,
+      y: pan.y - dy * pan.scale,
+      width: pan.width,
+      height: pan.height
+    });
+  });
+
+  function endPan(event) {
+    if (!pan) return;
+    try { svg.releasePointerCapture(event.pointerId); } catch (err) { /* synthetic events */ }
+    pan = null;
+  }
+  svg.addEventListener("pointerup", endPan);
+  svg.addEventListener("pointercancel", endPan);
+
   document.getElementById("search").addEventListener("input", drawNodes);
   svg.addEventListener("click", () => {
+    if (suppressClick) { suppressClick = false; return; }
     state.selected = null;
     drawNodes();
     detailBody.innerHTML = '<p class="hint">Select a node to see its details.</p>';

@@ -195,6 +195,92 @@ check("skips links with unknown endpoints", () => {
   assert(elements.links.children.length === 5, "rendered links");
 });
 
+check("shapes match device types", () => {
+  viewer.loadTopology(clone(SAMPLE));
+  const shapes = {};
+  nodeGroups().forEach(group => { shapes[group.getAttribute("data-id")] = group.getAttribute("data-shape"); });
+  const byType = {};
+  viewer.state.nodes.forEach(node => {
+    byType[(node.pt_mapping || {}).device_type || "unknown"] = shapes[node.id];
+  });
+  assert(byType.router === "hexagon", JSON.stringify(byType));
+  assert(byType.switch === "square", JSON.stringify(byType));
+  assert(byType.pc === "pill", JSON.stringify(byType));
+  const synthetic = {
+    schema_version: "1.0",
+    nodes: [
+      {
+        id: "srv", label: "server", role: "l2_neighbor", addresses: [],
+        confidence: { score: 0.8, level: "medium", reasons: [] },
+        pt_mapping: { device_type: "server" }
+      },
+      {
+        id: "mystery", label: "mystery", role: "host", addresses: [],
+        confidence: { score: 0.4, level: "low", reasons: [] },
+        pt_mapping: { device_type: "unknown" }
+      }
+    ],
+    links: []
+  };
+  viewer.loadTopology(synthetic);
+  const syntheticShapes = {};
+  nodeGroups().forEach(group => { syntheticShapes[group.getAttribute("data-id")] = group.getAttribute("data-shape"); });
+  assert(syntheticShapes.srv === "rack", JSON.stringify(syntheticShapes));
+  assert(syntheticShapes.mystery === "dashed", JSON.stringify(syntheticShapes));
+});
+
+check("fit view shows all nodes", () => {
+  viewer.loadTopology(clone(SAMPLE));
+  const box = elements.svg.getAttribute("viewBox").split(" ").map(Number);
+  Object.values(viewer.state.positions).forEach(position => {
+    assert(position.x >= box[0] && position.x <= box[0] + box[2], "x " + JSON.stringify(position));
+    assert(position.y >= box[1] && position.y <= box[1] + box[3], "y " + JSON.stringify(position));
+  });
+});
+
+check("wheel zooms the view", () => {
+  viewer.loadTopology(clone(SAMPLE));
+  const before = Number(elements.svg.getAttribute("viewBox").split(" ")[2]);
+  elements.svg.dispatch("wheel", { deltaY: -100, clientX: 300, clientY: 200 });
+  const after = Number(elements.svg.getAttribute("viewBox").split(" ")[2]);
+  assert(after < before, before + " -> " + after);
+});
+
+check("background drag pans", () => {
+  viewer.loadTopology(clone(SAMPLE));
+  const before = elements.svg.getAttribute("viewBox").split(" ").map(Number);
+  elements.svg.dispatch("pointerdown", { clientX: 400, clientY: 300, pointerId: 5 });
+  elements.svg.dispatch("pointermove", { clientX: 340, clientY: 260, pointerId: 5 });
+  elements.svg.dispatch("pointerup", { pointerId: 5 });
+  const after = elements.svg.getAttribute("viewBox").split(" ").map(Number);
+  assert(after[0] > before[0] && after[1] > before[1], before + " -> " + after);
+});
+
+check("detail is descriptive", () => {
+  viewer.loadTopology(clone(SAMPLE));
+  nodeGroups()[0].dispatch("click");
+  function text(element) {
+    return (element.textContent || "") + element.children.map(child => text(child)).join(" ");
+  }
+  const content = text(elements.detailBody);
+  assert(content.indexOf("Connections") >= 0, content.slice(0, 200));
+  assert(content.indexOf("PT rationale") >= 0, content.slice(0, 200));
+  assert(content.indexOf("Evidence") >= 0, content.slice(0, 200));
+});
+
+check("selection works with NodeList-like children", () => {
+  viewer.loadTopology(clone(SAMPLE));
+  const group = nodeGroups()[0];
+  const children = group.children;
+  // Real browsers expose an HTMLCollection without forEach.
+  group.children = {
+    length: children.length,
+    [Symbol.iterator]: () => children[Symbol.iterator]()
+  };
+  group.dispatch("click");
+  assert(viewer.state.selected === group.getAttribute("data-id"), "selection failed");
+});
+
 check("drags node with grid snapping", () => {
   viewer.loadTopology(clone(SAMPLE));
   const group = nodeGroups()[0];
@@ -234,7 +320,7 @@ check("search dims non-matching nodes", () => {
   elements.search.value = "gateway";
   elements.search.dispatch("input");
   const dimmed = nodeGroups().filter(
-    group => group.querySelector("rect").getAttribute("opacity") === "0.35"
+    group => group.children.some(child => child.getAttribute("opacity") === "0.35")
   );
   assert(dimmed.length > 0 && dimmed.length < nodeGroups().length, String(dimmed.length));
 });

@@ -207,11 +207,13 @@ Open `web/topology_viewer.html` in a browser and load `topology.json` with the
 file picker. When the folder is served over HTTP(S), `topology.json` next to the
 page is loaded automatically.
 
-Features: pointer dragging with **20px grid snapping**, confidence badges,
-selectable nodes with evidence and IOS commands, **Copy IOS commands** using
-the clipboard with a manual-select fallback, keyboard selection/arrow-key
-movement, node filtering, fit-to-view, and **Export coordinates** producing
-`topology_coordinates.json`.
+Features: pointer dragging with **20px grid snapping**, wheel zoom and
+background panning, device-type node shapes (router hexagon, switch square, PC
+pill, server rack, unknown dashed), confidence badges, a detail panel with
+evidence, Packet Tracer mapping, connections and IOS commands, **Copy IOS
+commands** using the clipboard with a manual-select fallback, keyboard
+selection/arrow-key movement, node filtering, fit-to-view, and **Export
+coordinates** producing `topology_coordinates.json`.
 
 Coordinates are schematic; they are not a physical floor plan.
 
