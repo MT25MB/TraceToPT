@@ -78,6 +78,9 @@ def _linked(topology: dict[str, Any], a: str, b: str) -> bool:
 def _ping_command(os_name: str, address: str) -> list[str]:
     if os_name == "windows":
         return ["ping", "-n", "1", "-w", "1000", address]
+    if os_name == "darwin":
+        # BSD ping -W is a timeout in milliseconds, unlike Linux where it is seconds.
+        return ["ping", "-c", "1", "-W", "1000", address]
     return ["ping", "-c", "1", "-W", "1", address]
 
 

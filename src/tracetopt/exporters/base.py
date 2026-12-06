@@ -51,6 +51,30 @@ def _numeric(value: Any) -> bool:
     return isinstance(value, (int, float)) and not isinstance(value, bool)
 
 
+#: Characters that are illegal in Windows file names or act as separators.
+_UNSAFE_ID_CHARS = set('/\\:*?"<>|')
+_WINDOWS_RESERVED = (
+    {"CON", "PRN", "AUX", "NUL"}
+    | {f"COM{index}" for index in range(1, 10)}
+    | {f"LPT{index}" for index in range(1, 10)}
+)
+
+
+def _unsafe_node_id(value: str) -> str | None:
+    """Explain why a node id is unsafe as a file name stem, if it is."""
+
+    if value in {".", ".."}:
+        return "is not a valid file name"
+    if any(char in _UNSAFE_ID_CHARS or ord(char) < 32 for char in value):
+        return (
+            "contains path separators, control characters, or characters "
+            "reserved on Windows"
+        )
+    if value.split(".", 1)[0].upper() in _WINDOWS_RESERVED:
+        return "is a reserved Windows device name"
+    return None
+
+
 def validate_topology_for_export(topology: Any) -> list[str]:
     """Return clear, ordered errors for a topology document.
 
@@ -83,6 +107,10 @@ def validate_topology_for_export(topology: Any) -> list[str]:
             errors.append(f"duplicate node id: {node_id}")
         else:
             ids.add(node_id)
+            unsafe = _unsafe_node_id(node_id)
+            if unsafe:
+                # Ids become file names in the IOS bundle, so reject traversal.
+                errors.append(f"{label}.id {node_id!r} {unsafe}")
         for field_name in ("addresses", "evidence"):
             if field_name in node and not isinstance(node[field_name], list):
                 errors.append(f"{label}.{field_name} must be an array")
@@ -152,6 +180,8 @@ def validate_topology_for_export(topology: Any) -> list[str]:
             errors.append("_coordinates must be an object")
         else:
             for node_id, position in coordinates.items():
+                if node_id not in ids:
+                    errors.append(f"_coordinates.{node_id} does not match any node id")
                 if (
                     not isinstance(position, dict)
                     or not _numeric(position.get("x"))

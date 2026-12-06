@@ -14,7 +14,11 @@ from .runner import CommandRunner, host_platform
 def normalise_mac(value: str | None) -> str | None:
     if not value:
         return None
-    match = re.search(r"(?:[0-9a-fA-F]{1,2}[:-]){5}[0-9a-fA-F]{1,2}", value)
+    # Anchored so a longer malformed token is rejected instead of truncated.
+    match = re.search(
+        r"(?<![\w:.-])(?:[0-9a-fA-F]{1,2}[:-]){5}[0-9a-fA-F]{1,2}(?![\w:.-])",
+        value,
+    )
     if not match:
         return None
     parts = re.split(r"[:-]", match.group(0))

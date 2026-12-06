@@ -150,6 +150,23 @@ def test_reachability_skips_local_node_and_deduplicates_addresses():
     assert len([c for c in runner.calls if c[0] == "ping"]) == 1
 
 
+def test_ping_macos_uses_millisecond_timeout():
+    from tracetopt.validation import _ping_command
+
+    assert _ping_command("darwin", "192.0.2.1") == ["ping", "-c", "1", "-W", "1000", "192.0.2.1"]
+    assert _ping_command("linux", "192.0.2.1") == ["ping", "-c", "1", "-W", "1", "192.0.2.1"]
+    assert _ping_command("windows", "192.0.2.1") == ["ping", "-n", "1", "-w", "1000", "192.0.2.1"]
+
+
+def test_ping_address_macos_uses_fake_runner():
+    runner = FakeRunner(
+        {"ping -c 1 -W 1000 192.0.2.1": CommandResult(stdout="64 bytes from 192.0.2.1")}
+    )
+    result = ping_address(runner, "192.0.2.1", "darwin")
+    assert result["reachable"] is True
+    assert result["command"] == "ping -c 1 -W 1000 192.0.2.1"
+
+
 def test_ping_windows_syntax_and_timeout_result():
     runner = FakeRunner(
         {

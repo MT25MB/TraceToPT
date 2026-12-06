@@ -22,7 +22,7 @@ from .exporters import (
     load_exporters,
     run_exporters,
 )
-from .exporters.base import ExportResult
+from .exporters.base import ExportResult, require_exportable_topology
 from .io_utils import read_json, write_json, write_text
 from .ios import generate_ios_configs, join_ios_configs
 from .models import Observations
@@ -89,6 +89,7 @@ def _load_oui(path: str | None):
 
 
 def _write_ios(topology: dict, out_dir: Path) -> None:
+    require_exportable_topology(topology, "ios")
     configs = generate_ios_configs(topology)
     ios_dir = out_dir / "ios_configs"
     ios_dir.mkdir(parents=True, exist_ok=True)
@@ -105,7 +106,11 @@ def _write_refinement(topology: dict, out_dir: Path, llm_enabled: bool = True) -
 
 
 def _write_exports(topology: dict, out_dir: Path, coordinates: dict | None = None) -> None:
-    manifest = build_wiring_manifest(topology, coordinates=coordinates)
+    context = dict(topology)
+    if coordinates is not None:
+        context["_coordinates"] = coordinates
+    require_exportable_topology(context, "export-pt")
+    manifest = build_wiring_manifest(context)
     write_json(out_dir / "pt_wiring_manifest.json", manifest)
     write_text(out_dir / "pt_script_commands.txt", render_script_commands(topology, manifest))
 
@@ -144,7 +149,11 @@ def _command_build(args: argparse.Namespace) -> int:
 def _command_ios(args: argparse.Namespace) -> int:
     topology = read_json(args.topology)
     out_dir = Path(args.out_dir)
-    _write_ios(topology, out_dir)
+    try:
+        _write_ios(topology, out_dir)
+    except ExportError as exc:
+        print(f"Error: {exc}", file=sys.stderr)
+        return 2
     print(f"Wrote {len(generate_ios_configs(topology))} IOS snippet(s) to {out_dir / 'ios_configs'}")
     return 0
 
@@ -170,7 +179,11 @@ def _command_export_pt(args: argparse.Namespace) -> int:
     topology = read_json(args.topology)
     coordinates = read_json(args.coordinates) if args.coordinates else None
     out_dir = Path(args.out_dir)
-    _write_exports(topology, out_dir, coordinates=coordinates)
+    try:
+        _write_exports(topology, out_dir, coordinates=coordinates)
+    except ExportError as exc:
+        print(f"Error: {exc}", file=sys.stderr)
+        return 2
     print(f"Packet Tracer artifacts written to {out_dir}")
     return 0
 

@@ -252,6 +252,40 @@ def test_site_and_web_bundles_reference_sample_topology():
     assert "Export coordinates" in web
 
 
+@pytest.mark.parametrize("node_id", ["../escape", "a/b", "a\\b", "CON", "..", "n1:alt"])
+def test_validation_rejects_unsafe_node_ids(node_id):
+    topology = {
+        "schema_version": "1.0",
+        "nodes": [{"id": node_id, "addresses": []}],
+        "links": [],
+    }
+    errors = validate_topology_for_export(topology)
+    assert any("id" in error for error in errors), errors
+
+
+def test_ios_bundle_rejects_path_traversal_node_id(tmp_path):
+    topology = {
+        "schema_version": "1.0",
+        "nodes": [{"id": "../../escape", "addresses": ["192.0.2.10/24"]}],
+        "links": [],
+    }
+    with pytest.raises(ExportError):
+        get_exporter("ios-bundle").export(topology, tmp_path / "out")
+    assert not list(tmp_path.rglob("*.ios"))
+    assert not (tmp_path / "escape.ios").exists()
+
+
+def test_validation_rejects_coordinates_for_unknown_nodes():
+    topology = {
+        "schema_version": "1.0",
+        "nodes": [{"id": "n1"}],
+        "links": [],
+        "_coordinates": {"ghost": {"x": 20, "y": 20}},
+    }
+    errors = validate_topology_for_export(topology)
+    assert any("_coordinates.ghost" in error for error in errors)
+
+
 def test_validation_rejects_malformed_topology_before_writes(tmp_path):
     broken = {
         "schema_version": "1.0",

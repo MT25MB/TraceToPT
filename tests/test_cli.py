@@ -131,6 +131,19 @@ def test_cli_refine_sample_fixture_uses_rules(tmp_path):
     assert (out_dir / "refinement_report.md").exists()
 
 
+def test_cli_ios_rejects_path_traversal_node_id(tmp_path, capsys):
+    topology = {
+        "schema_version": "1.0",
+        "nodes": [{"id": "../../escape", "addresses": ["192.0.2.10/24"]}],
+        "links": [],
+    }
+    path = write_json(tmp_path / "topology.json", topology)
+    out_dir = tmp_path / "out"
+    assert main(["ios", "--topology", str(path), "--out-dir", str(out_dir)]) == 2
+    assert "Error:" in capsys.readouterr().err
+    assert not (tmp_path / "escape.cfg").exists()
+
+
 def test_cli_discover_skip_trace_writes_no_hops(tmp_path, monkeypatch):
     monkeypatch.setattr("tracetopt.cli.CommandRunner", _fake_runner_factory())
     target = tmp_path / "discovery.json"

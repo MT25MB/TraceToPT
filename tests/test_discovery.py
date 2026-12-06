@@ -29,6 +29,13 @@ def test_normalise_mac_accepts_single_digit_octets():
     assert normalise_mac("00-1B-21-AA-BB-CC") == "00:1b:21:aa:bb:cc"
 
 
+def test_normalise_mac_rejects_overlong_values():
+    from tracetopt.discovery.arp import normalise_mac
+
+    assert normalise_mac("00:1b:21:aa:bb:cc:dd") is None
+    assert normalise_mac("000:1b:21:aa:bb:cc") is None
+
+
 def test_parse_arp_a_macos_format():
     text = (
         "? (192.168.1.1) at 0:1b:21:aa:bb:cc on en0 ifscope [ethernet]\n"
