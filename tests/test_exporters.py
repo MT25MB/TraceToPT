@@ -29,6 +29,7 @@ from tracetopt.exporters import (
 )
 from tracetopt.exporters.base import ExportResult, validate_topology_for_export
 from tracetopt.io_utils import read_json, write_json
+from tracetopt.packet_tracer import build_wiring_manifest
 from tracetopt.topology import validate_topology_schema
 
 
@@ -211,6 +212,35 @@ def test_sample_topology_round_trips_coordinates_and_exports(tmp_path):
         "topology_report.md",
     ):
         assert (out_dir / name).stat().st_size > 0
+
+
+def test_sample_canvas_positions_reach_manifest_and_json_bundle(tmp_path):
+    root = Path(__file__).resolve().parents[1]
+    sample = json.loads((root / "examples" / "sample_topology.json").read_text(encoding="utf-8"))
+    positions: dict[str, dict[str, int]] = {}
+    for index, node in enumerate(sample["nodes"]):
+        position = {"x": 100 + index * 20, "y": 200 + index * 20}
+        node["canvas_position"] = position
+        positions[str(node["id"])] = position
+
+    context = dict(sample)
+    context["_validation"] = {"checks": [], "discrepancies": []}
+    context["_coordinates"] = positions
+
+    manifest = build_wiring_manifest(context, coordinates=positions)
+    assert manifest["layout"]["authoritative"] is True
+    devices = {device["id"]: device for device in manifest["devices"]}
+    for node_id, position in positions.items():
+        assert devices[node_id]["position"]["x"] == position["x"]
+        assert devices[node_id]["position"]["y"] == position["y"]
+
+    results = run_exporters(["manifest", "json-bundle"], context, tmp_path)
+    assert all(not result.skipped for result in results)
+    written = read_json(tmp_path / "topology.json")
+    assert "_coordinates" not in written
+    for original, node in zip(sample["nodes"], written["nodes"]):
+        assert node["canvas_position"] == original["canvas_position"]
+    assert read_json(tmp_path / "pt_wiring_manifest.json")["devices"]
 
 
 def test_site_and_web_bundles_reference_sample_topology():
