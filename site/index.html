@@ -152,6 +152,17 @@ python -m tracetopt discover --out discovery.json --skip-trace</code></pre>
       </div>
       <p class="fineprint">Use <code>--no-llm</code> to force rules and <code>--offline</code> to skip ICMP probes. See the README for hosted API variables.</p>
 
+      <h3 class="subhead">Exporters</h3>
+      <table class="file-table">
+        <thead><tr><th scope="col">Name</th><th scope="col">Files</th></tr></thead>
+        <tbody>
+          <tr><td><code>json-bundle</code></td><td><code>topology.json</code>, <code>validation.json</code></td></tr>
+          <tr><td><code>ios-bundle</code></td><td><code>topology_report.md</code>, <code>ios_configs/*.ios</code>, <code>ios_configs/ios_bundle.txt</code></td></tr>
+          <tr><td><code>manifest</code></td><td><code>pt_wiring_manifest.json</code>, <code>pt_script_commands.txt</code></td></tr>
+        </tbody>
+      </table>
+      <p class="fineprint">A malformed <code>topology.json</code> is reported by field name before any exporter writes a file.</p>
+
       <h3 class="subhead">Schema and artifacts</h3>
       <p><code>topology.json</code> uses schema version 1.0. The top level holds <code>source</code>, <code>nodes</code>, <code>links</code>, <code>summary</code>, and <code>warnings</code>. Each node keeps its original addresses, MAC, evidence, and confidence. Refinement adds an <code>inferred</code> block without changing those values. <code>validation.json</code> holds checks, discrepancies, and probe results. Exporters add the IOS text and Packet Tracer planning files.</p>
 
@@ -163,10 +174,12 @@ python -m tracetopt discover --out discovery.json --skip-trace</code></pre>
           <tr><td><code>topology.json</code></td><td>Nodes, links, confidence, and pt_mapping</td></tr>
           <tr><td><code>validation.json</code></td><td>Checks, discrepancies, probe results</td></tr>
           <tr><td><code>topology_report.md</code></td><td>Readable report</td></tr>
-          <tr><td><code>ios_configs/</code></td><td>Starter CLI text per node</td></tr>
+          <tr><td><code>ios_configs/*.cfg</code>, <code>*.ios</code></td><td>Starter CLI text per node</td></tr>
+          <tr><td><code>ios_configs/ios_bundle.txt</code></td><td>All starter IOS text in one file</td></tr>
           <tr><td><code>pt_wiring_manifest.json</code></td><td>Devices, ports, and planned cables</td></tr>
           <tr><td><code>pt_script_commands.txt</code></td><td>Annotated placement and CLI steps</td></tr>
           <tr><td><code>refined_topology.json</code></td><td>Optional proposals under <code>inferred</code></td></tr>
+          <tr><td><code>refinement_report.md</code></td><td>Readable summary of those proposals</td></tr>
         </tbody>
       </table>
     </section>

@@ -25,7 +25,7 @@ from tracetopt.exporters import (
     run_exporters,
     unregister,
 )
-from tracetopt.exporters.base import ExportResult
+from tracetopt.exporters.base import ExportResult, validate_topology_for_export
 from tracetopt.io_utils import read_json
 from tracetopt.topology import validate_topology_schema
 
@@ -123,6 +123,13 @@ def test_run_exporters_skips_unconfigured_adapter(topology, tmp_path):
     assert results[1].skipped
     assert "not configured" in (results[1].reason or "")
     assert (tmp_path / "pt_wiring_manifest.json").exists()
+
+
+def test_sample_topology_is_exportable():
+    root = Path(__file__).resolve().parents[1]
+    for name in ("examples/sample_topology.json", "site/sample_topology.json"):
+        data = json.loads((root / name).read_text(encoding="utf-8"))
+        assert validate_topology_for_export(data) == []
 
 
 def test_validation_rejects_malformed_topology_before_writes(tmp_path):
