@@ -77,7 +77,8 @@ def _report_results(results: list[ExportResult]) -> None:
         if result.skipped:
             print(f"SKIP {result.exporter}: {result.reason}")
         else:
-            print(f"OK {result.exporter}: {len(result.files)} file(s)")
+            suffix = f" ({result.reason})" if result.reason else ""
+            print(f"OK {result.exporter}: {len(result.files)} file(s){suffix}")
 
 
 def _platform_token(value: str) -> str | None:

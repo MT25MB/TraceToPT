@@ -116,11 +116,33 @@ def test_ios_bundle_exporter_writes_report_and_configs(topology, tmp_path):
     assert (tmp_path / "ios_configs" / "ios_bundle.txt").exists()
 
 
-def test_json_bundle_exporter_requires_validation(topology, tmp_path):
-    with pytest.raises(ExportError) as exc:
-        get_exporter("json-bundle").export(topology, tmp_path)
-    assert "_validation" in str(exc.value)
-    assert exc.value.exporter == "json-bundle"
+def test_json_bundle_without_validation_writes_topology_only(topology, tmp_path):
+    result = get_exporter("json-bundle").export(topology, tmp_path)
+    assert not result.skipped
+    assert [path.name for path in result.files] == ["topology.json"]
+    assert (tmp_path / "topology.json").exists()
+    assert not (tmp_path / "validation.json").exists()
+    assert "validation.json skipped" in (result.reason or "")
+
+
+def test_cli_export_without_validation_still_writes_topology(tmp_path, capsys):
+    root = Path(__file__).resolve().parents[1]
+    topology_path = root / "examples" / "topology.example.json"
+    out_dir = tmp_path / "out"
+    assert main(
+        [
+            "export",
+            "--topology",
+            str(topology_path),
+            "--out-dir",
+            str(out_dir),
+            "--exporters",
+            "json-bundle",
+        ]
+    ) == 0
+    assert read_json(out_dir / "topology.json")["nodes"]
+    assert not (out_dir / "validation.json").exists()
+    assert "validation.json skipped" in capsys.readouterr().out
 
 
 def test_json_bundle_writes_normalized_json(topology, tmp_path):
