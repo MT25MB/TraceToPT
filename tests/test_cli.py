@@ -131,6 +131,36 @@ def test_cli_refine_sample_fixture_uses_rules(tmp_path):
     assert (out_dir / "refinement_report.md").exists()
 
 
+def test_cli_build_rejects_malformed_discovery(tmp_path, capsys):
+    path = write_json(tmp_path / "discovery.json", {"interfaces": "abc"})
+    assert main(["build", "--discovery", str(path), "--out-dir", str(tmp_path / "out")]) == 2
+    captured = capsys.readouterr()
+    assert "interfaces" in captured.err
+    assert "Traceback" not in captured.err
+
+
+def test_cli_build_rejects_non_object_oui_file(tmp_path, capsys):
+    discovery = write_json(
+        tmp_path / "discovery.json",
+        {"host": {}, "interfaces": [], "routes": [], "neighbors": [], "traces": []},
+    )
+    oui = write_json(tmp_path / "oui.json", ["not", "an", "object"])
+    assert main(
+        [
+            "build",
+            "--discovery",
+            str(discovery),
+            "--out-dir",
+            str(tmp_path / "out"),
+            "--oui-file",
+            str(oui),
+        ]
+    ) == 2
+    captured = capsys.readouterr()
+    assert "OUI" in captured.err
+    assert "Traceback" not in captured.err
+
+
 def test_cli_missing_input_file_reports_clean_error(tmp_path, capsys):
     code = main(
         [

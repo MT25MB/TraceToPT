@@ -27,6 +27,10 @@ def _normalise_prefix(value: str) -> str | None:
     return ":".join(p.lower() for p in parts[:3]).upper()
 
 
+class OuiFileError(ValueError):
+    """An OUI file has valid JSON but the wrong shape."""
+
+
 @dataclass(frozen=True)
 class OuiEntry:
     vendor: str
@@ -93,7 +97,7 @@ def load_oui_file(path: str | Path) -> dict[str, OuiEntry]:
 
     data = json.loads(Path(path).read_text(encoding="utf-8"))
     if not isinstance(data, dict):
-        raise TypeError("OUI file must contain a JSON object")
+        raise OuiFileError("OUI file must contain a JSON object")
     result: dict[str, OuiEntry] = {}
     for raw_prefix, raw_entry in data.items():
         prefix = _normalise_prefix(str(raw_prefix))

@@ -11,6 +11,10 @@ from dataclasses import asdict, dataclass, field
 from typing import Any
 
 
+class DiscoveryFileError(ValueError):
+    """discovery.json has valid JSON but the wrong shape."""
+
+
 @dataclass(frozen=True)
 class Interface:
     name: str
@@ -109,28 +113,53 @@ class Observations:
 
     @classmethod
     def from_dict(cls, data: dict[str, Any]) -> Observations:
-        """Rehydrate observations written by ``to_dict`` (used by the CLI)."""
+        """Rehydrate observations written by ``to_dict`` (used by the CLI).
 
+        Raises ``ValueError`` with the field name when a hand-edited file has
+        the wrong shape, instead of failing later with an ``AttributeError``.
+        """
+
+        if not isinstance(data, dict):
+            raise DiscoveryFileError("discovery.json must contain a JSON object")
         host_raw = data.get("host") or {}
+        if not isinstance(host_raw, dict):
+            raise DiscoveryFileError("discovery.json field 'host' must be an object")
         host = HostInfo(
             hostname=str(host_raw.get("hostname", "unknown-host")),
             platform=str(host_raw.get("platform", "unknown")),
             python_version=str(host_raw.get("python_version", "")),
         )
+        warnings = data.get("warnings") or []
+        if not isinstance(warnings, list) or any(not isinstance(w, str) for w in warnings):
+            raise ValueError("discovery.json field 'warnings' must be an array of strings")
         return cls(
             host=host,
             interfaces=[Interface(**{k: v for k, v in item.items() if k in Interface.__dataclass_fields__})
-                        for item in data.get("interfaces", [])],
+                        for item in _object_list(data, "interfaces")],
             routes=[Route(**{k: v for k, v in item.items() if k in Route.__dataclass_fields__})
-                    for item in data.get("routes", [])],
+                    for item in _object_list(data, "routes")],
             neighbors=[Neighbor(**{k: v for k, v in item.items() if k in Neighbor.__dataclass_fields__})
-                       for item in data.get("neighbors", [])],
-            traces=[_trace_from_dict(item) for item in data.get("traces", [])],
-            warnings=list(data.get("warnings", [])),
+                       for item in _object_list(data, "neighbors")],
+            traces=[_trace_from_dict(item) for item in _object_list(data, "traces")],
+            warnings=warnings,
         )
 
 
+def _object_list(data: dict[str, Any], key: str) -> list[dict[str, Any]]:
+    """Return an array of objects from discovery.json or raise ValueError."""
+
+    value = data.get(key)
+    if value is None:
+        return []
+    if not isinstance(value, list) or any(not isinstance(item, dict) for item in value):
+        raise ValueError(f"discovery.json field '{key}' must be an array of objects")
+    return value
+
+
 def _trace_from_dict(item: dict[str, Any]) -> TraceResult:
+    hops_raw = item.get("hops") or []
+    if not isinstance(hops_raw, list) or any(not isinstance(hop, dict) for hop in hops_raw):
+        raise ValueError("discovery.json trace field 'hops' must be an array of objects")
     hops = [
         TraceHop(
             ttl=int(h.get("ttl", 0)),
@@ -138,7 +167,7 @@ def _trace_from_dict(item: dict[str, Any]) -> TraceResult:
             rtt_ms=h.get("rtt_ms"),
             name=h.get("name"),
         )
-        for h in item.get("hops", [])
+        for h in hops_raw
     ]
     return TraceResult(
         target=str(item.get("target", "")),
