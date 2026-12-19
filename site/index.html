@@ -141,7 +141,7 @@ python -m tracetopt export-pt --topology lab_output/topology.json --out-dir lab_
 export TRACETOPT_LLM_MODEL=llama3.2
 python -m tracetopt refine --topology lab_output/topology.json --out-dir lab_output</code></pre>
       </div>
-      <p>Exporters write the final artifacts. List them first, then pick the ones you want. <code>--strict</code> returns a non-zero exit code when validation finds discrepancies or an exporter is skipped. <code>--skip-trace</code> leaves traceroute out of discovery.</p>
+      <p>Exporters write the final artifacts. List them first, then pick the ones you want. <code>--strict</code> makes <code>all</code> exit non-zero on validation discrepancies or skipped exporters; <code>export</code> exits non-zero on skipped exporters. <code>--skip-trace</code> leaves traceroute out of discovery.</p>
       <div class="codeblock">
         <button class="copy" type="button" data-copy="code-exporters">Copy</button>
         <pre id="code-exporters"><code>python -m tracetopt all --list-exporters
@@ -150,7 +150,7 @@ python -m tracetopt all --out-dir lab_output \
 python -m tracetopt all --out-dir lab_output --refine
 python -m tracetopt discover --out discovery.json --skip-trace</code></pre>
       </div>
-      <p class="fineprint">Use <code>--no-llm</code> to force rules and <code>--offline</code> to skip ICMP probes. See the README for hosted API variables.</p>
+      <p class="fineprint">Use <code>--no-llm</code> to force rules and <code>--offline</code> to skip ICMP probes. Other flags: <code>--max-hops</code>, <code>--timeout</code>, <code>--platform</code>, <code>--oui-file</code>, <code>--validation</code>, <code>--coordinates</code>. See the README for hosted API variables.</p>
 
       <h3 class="subhead">Exporters</h3>
       <table class="file-table">
@@ -164,7 +164,7 @@ python -m tracetopt discover --out discovery.json --skip-trace</code></pre>
       <p class="fineprint">A malformed <code>topology.json</code> is reported by field name before any exporter writes a file.</p>
 
       <h3 class="subhead">Schema and artifacts</h3>
-      <p><code>topology.json</code> uses schema version 1.0. The top level holds <code>source</code>, <code>nodes</code>, <code>links</code>, <code>summary</code>, and <code>warnings</code>. Each node keeps its original addresses, MAC, evidence, and confidence. Refinement adds an <code>inferred</code> block without changing those values. <code>validation.json</code> holds checks, discrepancies, and probe results. Exporters add the IOS text and Packet Tracer planning files.</p>
+      <p><code>topology.json</code> uses schema version 1.0. The top level holds <code>schema_version</code>, <code>generated_at</code>, <code>source</code>, <code>nodes</code>, <code>links</code>, <code>summary</code>, and <code>warnings</code>. Each node keeps its original addresses, MAC, evidence, and confidence. Refinement adds an <code>inferred</code> block without changing those values. <code>validation.json</code> holds checks, discrepancies, and probe results. Exporters add the IOS text and Packet Tracer planning files.</p>
 
       <h3 class="subhead">Files written</h3>
       <table class="file-table">
