@@ -131,7 +131,7 @@
         "stroke-dasharray": link.type === "ethernet" ? "0" : "7 5"
       }, linksLayer);
       const title = make("title", {}, line);
-      title.textContent = link.type + " · " + (link.evidence || []).join(", ");
+      title.textContent = link.type + ": " + (link.evidence || []).join(", ");
     });
   }
 
@@ -430,8 +430,8 @@
     fitView();
     drawLinks();
     drawNodes();
-    status.textContent = "Loaded " + state.nodes.length + " nodes · " + state.links.length + " links" +
-      (skipped ? " · " + skipped + " link(s) skipped: unknown endpoint" : "");
+    status.textContent = "Loaded " + state.nodes.length + " nodes, " + state.links.length + " links" +
+      (skipped ? ", " + skipped + " link(s) skipped: unknown endpoint" : "");
   }
 
   const config = window.TraceToPTSite || {};

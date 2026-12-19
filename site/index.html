@@ -40,7 +40,7 @@
         </div>
         <h1 id="hero-title" class="hero-title">TraceToPT</h1>
         <div class="hero-lede-row">
-          <p class="hero-lede">Map what one host can see, then rebuild it in Cisco Packet Tracer. The tool keeps the evidence for every node and link it infers.</p>
+          <p class="hero-lede">Map what one host can see, then rebuild it in Cisco Packet Tracer. Every node and link keeps the evidence behind it.</p>
           <div class="hero-actions">
             <a class="button" href="#cli">Run the CLI</a>
             <a class="quiet-link" href="https://github.com/MT25MB/TraceToPT">Read on GitHub</a>
@@ -62,8 +62,8 @@
           <h2 id="overview-title">Overview</h2>
         </div>
         <div class="section-body">
-          <p class="lead">TraceToPT runs on one machine. It reads local IPv4 interfaces, the routing table, the neighbor cache, and a traceroute capped at eight hops. Those observations become a graph with a confidence score and a list of reasons on every node and link.</p>
-          <p>The tool also writes starter Cisco IOS text, a Markdown report, and two Packet Tracer planning files. A separate validation pass probes each observed address once and reports gaps between routes and the graph.</p>
+          <p class="lead">TraceToPT runs on one machine and reads what that machine already knows: IPv4 interfaces, the routing table, the neighbor cache, and a traceroute capped at eight hops. It turns those observations into a graph, with a confidence score and its reasons on every node and link.</p>
+          <p>It also writes starter Cisco IOS text, a Markdown report, and two Packet Tracer planning files. A separate validation pass probes each observed address once and reports gaps between routes and the graph.</p>
           <p class="datum"><span class="datum-label">Scope</span> No command in the discovery stage changes host or network state. There is no packet capture, SNMP query, or CDP/LLDP read.</p>
         </div>
       </div>
@@ -83,7 +83,7 @@
             </li>
             <li>
               <span class="step-no">2</span>
-              <div><h3>Build</h3><p>Join the observations into nodes and links. Every claim keeps its evidence and a score from 0 to 1.</p></div>
+              <div><h3>Build</h3><p>Combine the observations into nodes and links. Each claim keeps its evidence and a score from 0 to 1.</p></div>
             </li>
             <li>
               <span class="step-no">3</span>
@@ -276,7 +276,7 @@ python -m tracetopt refine --topology lab_output/topology.json --out-dir lab_out
     <div class="shell footer-grid">
       <div>
         <p class="footer-brand">TraceToPT</p>
-        <p class="footer-note">Read-only discovery from one host, written out as Packet Tracer planning files.</p>
+        <p class="footer-note">Read-only discovery from one host, written out for Packet Tracer.</p>
       </div>
       <nav class="footer-links" aria-label="Repository links">
         <a href="https://github.com/MT25MB/TraceToPT">Repository</a>
