@@ -66,7 +66,53 @@
   }
 
   function badgeFill(level) {
-    return level === "high" ? "#2e5a4c" : level === "medium" ? "#956400" : "#9b3f3b";
+    return level === "high" ? "#1f4d3b" : level === "medium" ? "#7a5a12" : "#8c3a32";
+  }
+
+  const SHAPES = {
+    router: "hexagon",
+    switch: "square",
+    pc: "pill",
+    server: "rack",
+    unknown: "dashed"
+  };
+
+  function shapeFor(deviceType) { return SHAPES[deviceType] || "dashed"; }
+
+  function drawShape(group, shape, dimmed) {
+    if (shape === "hexagon") {
+      make("polygon", {
+        "class": "node-shape",
+        points: "-88,0 -74,-28 74,-28 88,0 74,28 -74,28",
+        opacity: dimmed ? 0.4 : 1
+      }, group);
+    } else if (shape === "pill") {
+      make("rect", {
+        "class": "node-shape", x: -88, y: -28, width: 176, height: 56, rx: 26,
+        opacity: dimmed ? 0.4 : 1
+      }, group);
+    } else if (shape === "rack") {
+      make("rect", {
+        "class": "node-shape", x: -88, y: -28, width: 176, height: 56, rx: 2,
+        opacity: dimmed ? 0.4 : 1
+      }, group);
+      [-14, 0, 14].forEach(function (offset) {
+        make("line", {
+          x1: -84, y1: offset, x2: -79, y2: offset,
+          stroke: "#1f4d3b", "stroke-width": 2, opacity: dimmed ? 0.4 : 1
+        }, group);
+      });
+    } else if (shape === "dashed") {
+      make("rect", {
+        "class": "node-shape", x: -88, y: -28, width: 176, height: 56, rx: 6,
+        "stroke-dasharray": "6 4", opacity: dimmed ? 0.4 : 1
+      }, group);
+    } else {
+      make("rect", {
+        "class": "node-shape", x: -88, y: -28, width: 176, height: 56, rx: 2,
+        opacity: dimmed ? 0.4 : 1
+      }, group);
+    }
   }
 
   function drawLinks() {
@@ -75,7 +121,15 @@
       const a = state.positions[link.source];
       const b = state.positions[link.target];
       if (!a || !b) return;
-      const line = make("line", { x1: a.x, y1: a.y, x2: b.x, y2: b.y }, linksLayer);
+      const connected = state.selected &&
+        (link.source === state.selected || link.target === state.selected);
+      const line = make("line", {
+        x1: a.x, y1: a.y, x2: b.x, y2: b.y,
+        stroke: connected ? "#4a8b6f" : "#4a463a",
+        "stroke-width": connected ? 2.5 : 1.5,
+        opacity: state.selected && !connected ? 0.35 : 1,
+        "stroke-dasharray": link.type === "ethernet" ? "0" : "7 5"
+      }, linksLayer);
       const title = make("title", {}, line);
       title.textContent = link.type + " · " + (link.evidence || []).join(", ");
     });
@@ -94,7 +148,10 @@
         role: "button",
         "aria-label": node.label + ", confidence " + (conf.level || "unknown")
       }, nodesLayer);
-      make("rect", { "class": "node-box", x: -88, y: -28, width: 176, height: 56, rx: 3 }, group);
+      const shape = shapeFor((node.pt_mapping || {}).device_type);
+      group.setAttribute("data-shape", shape);
+      group.setAttribute("data-device-type", (node.pt_mapping || {}).device_type || "unknown");
+      drawShape(group, shape, false);
       const label = make("text", { "class": "node-label", x: -76, y: -6 }, group);
       label.textContent = String(node.label || node.id).slice(0, 24);
       const sub = make("text", { "class": "node-sub", x: -76, y: 13 }, group);
@@ -102,7 +159,7 @@
       const badgeLevel = ["high", "medium", "low"].indexOf(conf.level) >= 0 ? conf.level : "low";
       const badge = make("g", {
         "class": "badge" + (badgeLevel === "medium" ? " mid" : ""),
-        transform: "translate(50,-23)"
+        transform: "translate(92,-30)"
       }, group);
       make("rect", { x: 0, y: 0, width: 36, height: 15, rx: 2, fill: badgeFill(badgeLevel) }, badge);
       const score = make("text", { x: 18, y: 10.5, "text-anchor": "middle" }, badge);
@@ -195,28 +252,63 @@
     return lines.join("\n");
   }
 
+  function paintSelection() {
+    document.querySelectorAll("#site-nodes .site-node").forEach(function (group) {
+      const selected = group.getAttribute("data-id") === state.selected;
+      group.setAttribute("class", selected ? "site-node selected" : "site-node");
+    });
+  }
+
   function select(id) {
     state.selected = id;
-    drawNodes();
+    paintSelection();
+    drawLinks();
     const node = state.nodes.find(function (item) { return item.id === id; });
     if (!node) return;
+    const conf = node.confidence || {};
+    const vendorHint = node.vendor_hint || {};
+    const pt = node.pt_mapping || {};
     detail.innerHTML = "";
     add(detail, "h3", node.label || node.id);
-    add(detail, "p", "Confidence: " + (node.confidence || {}).level + " (" + (node.confidence || {}).score + ")");
+    add(detail, "p", "Confidence: " + (conf.level || "unknown") + " (" + (conf.score || 0) + ")");
     const list = document.createElement("dl");
     [
+      ["Node id", node.id],
       ["Role", node.role],
       ["Addresses", (node.addresses || []).join(", ")],
       ["MAC", node.mac],
-      ["OUI", (node.vendor_hint || {}).vendor],
-      ["PT model", (node.pt_mapping || {}).pt_model]
+      ["OUI vendor", vendorHint.vendor],
+      ["OUI source", vendorHint.source],
+      ["PT model", pt.pt_model],
+      ["Interface", pt.interface_hint],
+      ["PT rationale", (pt.rationale || []).join(" ")],
+      ["Evidence", (node.evidence || []).join(", ")]
     ].forEach(function (pair) {
       add(list, "dt", pair[0]);
       add(list, "dd", pair[1]);
     });
     detail.appendChild(list);
-    add(detail, "p", "Evidence: " + (node.evidence || []).join(", "));
-    add(detail, "p", "Reasons: " + ((node.confidence || {}).reasons || []).join("; "));
+    add(detail, "p", "Reasons: " + (conf.reasons || []).join("; "));
+    const connections = state.links.filter(function (link) {
+      return link.source === id || link.target === id;
+    });
+    add(detail, "p", "Connections: " + (connections.length
+      ? connections.map(function (link) {
+          const other = link.source === id ? link.target : link.source;
+          return other + " (" + (link.type || "unknown") + ")";
+        }).join(", ")
+      : "none recorded"));
+    const inferred = node.inferred || {};
+    const inferredKeys = Object.keys(inferred);
+    if (inferredKeys.length) {
+      add(detail, "p", "Refinement: " + inferredKeys.map(function (key) {
+        const proposal = inferred[key] || {};
+        const value = proposal.value && typeof proposal.value === "object"
+          ? JSON.stringify(proposal.value)
+          : proposal.value;
+        return key + " = " + value + " (" + (proposal.source || "?") + ")";
+      }).join("; "));
+    }
     add(detail, "p", "Starter IOS");
     const pre = document.createElement("pre");
     pre.textContent = starterIos(node);
@@ -360,6 +452,27 @@
     .catch(function () {
       status.textContent = "Sample unavailable; check site/sample_topology.json";
     });
+
+  // Highlight the current section in the header. Progressive enhancement only.
+  if ("IntersectionObserver" in window) {
+    const navLinks = Array.from(document.querySelectorAll(".section-nav a"));
+    const byId = {};
+    navLinks.forEach(function (link) {
+      byId[link.getAttribute("href").slice(1)] = link;
+    });
+    const sectionObserver = new IntersectionObserver(function (entries) {
+      entries.forEach(function (entry) {
+        if (!entry.isIntersecting) return;
+        navLinks.forEach(function (link) { link.classList.remove("is-active"); });
+        const active = byId[entry.target.id];
+        if (active) active.classList.add("is-active");
+      });
+    }, { rootMargin: "-30% 0px -60% 0px" });
+    Object.keys(byId).forEach(function (id) {
+      const section = document.getElementById(id);
+      if (section) sectionObserver.observe(section);
+    });
+  }
 
   window.traceToPTPreview = { load: load, state: state };
 })();

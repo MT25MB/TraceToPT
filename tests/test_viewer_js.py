@@ -54,6 +54,8 @@ SITE_CHECKS = [
     "site rejects node without id",
     "site rejects duplicate node id",
     "site skips links with unknown endpoints",
+    "site shapes match device types",
+    "site detail is descriptive",
     "site drags node with grid snapping",
     "site selects node and renders details",
     "site exports topology with canvas_position",

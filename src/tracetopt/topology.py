@@ -67,7 +67,9 @@ def _addresses_of(interfaces: list[Interface]) -> list[str]:
         for address in interface.addresses:
             if address not in addresses:
                 addresses.append(address)
-    return addresses
+    # Keep loopback addresses (they are real telemetry) but list them last so
+    # the primary address shown in views and configs is the usable one.
+    return sorted(addresses, key=lambda address: address.startswith("127."))
 
 
 def _pt_mapping(

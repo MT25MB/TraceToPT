@@ -109,6 +109,19 @@ def test_node_id_helpers_are_stable():
     assert node_id_from_ip("192.168.1.1") == "node_ip_192_168_1_1"
 
 
+def test_local_addresses_list_loopback_last():
+    observations = Observations(
+        host=HostInfo(hostname="h", platform="linux", python_version="3.11"),
+        interfaces=[
+            Interface(name="lo", addresses=["127.0.0.1/8"], mac=None),
+            Interface(name="eth0", addresses=["192.0.2.10/24"], mac=None),
+        ],
+    )
+    result = build_topology(observations, generated_at="fixed")
+    local = next(n for n in result["nodes"] if n["id"] == "node_local")
+    assert local["addresses"] == ["192.0.2.10/24", "127.0.0.1/8"]
+
+
 def test_route_next_hop_without_arp_entry_is_a_node():
     observations = Observations(
         host=HostInfo(hostname="h", platform="linux", python_version="3.11"),

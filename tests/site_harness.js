@@ -57,6 +57,30 @@ check("site skips links with unknown endpoints", () => {
   assert(site.state.links.length === 5, "kept links");
 });
 
+check("site shapes match device types", () => {
+  site.load(clone(SAMPLE));
+  const shapes = {};
+  nodeGroups().forEach(group => { shapes[group.getAttribute("data-id")] = group.getAttribute("data-shape"); });
+  const byType = {};
+  site.state.nodes.forEach(node => {
+    byType[(node.pt_mapping || {}).device_type || "unknown"] = shapes[node.id];
+  });
+  assert(byType.router === "hexagon", JSON.stringify(byType));
+  assert(byType.switch === "square", JSON.stringify(byType));
+  assert(byType.pc === "pill", JSON.stringify(byType));
+});
+
+check("site detail is descriptive", () => {
+  site.load(clone(SAMPLE));
+  nodeGroups()[0].dispatch("click");
+  function text(element) {
+    return (element.textContent || "") + element.children.map(child => text(child)).join(" ");
+  }
+  const content = text(elements["node-detail"]);
+  assert(content.indexOf("Connections") >= 0, content.slice(0, 200));
+  assert(content.indexOf("PT rationale") >= 0, content.slice(0, 200));
+});
+
 check("site drags node with grid snapping", () => {
   site.load(clone(SAMPLE));
   const group = nodeGroups()[0];
