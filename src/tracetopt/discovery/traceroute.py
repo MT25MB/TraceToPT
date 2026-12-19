@@ -66,6 +66,16 @@ def trace_one(
     """Run one bounded traceroute and parse its hop list."""
 
     max_hops = max(1, min(int(max_hops), MAX_HOPS))
+    target = (target or "").strip()
+    if not target or target.startswith("-") or any(char.isspace() for char in target):
+        # Block option injection such as "--help" into the traceroute argv.
+        return TraceResult(
+            target=target,
+            hops=[],
+            completed=False,
+            command=None,
+            error=f"invalid traceroute target: {target!r}",
+        )
     os_name = platform_token or host_platform()
     argv = _trace_command(os_name, target, max_hops)
     result = runner.run(argv)

@@ -6,6 +6,7 @@ confidence of the affected node rather than silently "fixing" the graph.
 
 from __future__ import annotations
 
+import ipaddress
 from dataclasses import asdict, dataclass, field
 from typing import Any
 
@@ -92,6 +93,17 @@ def ping_address(
     """Perform one bounded ICMP probe and normalise the result."""
 
     os_name = platform_token or host_platform()
+    try:
+        address = str(ipaddress.IPv4Address(address))
+    except ValueError:
+        # Never pass arbitrary text (for example "--help") to ping as an option.
+        return {
+            "address": address,
+            "command": "",
+            "reachable": False,
+            "returncode": None,
+            "output_excerpt": "not an IPv4 address; probe skipped",
+        }
     argv = _ping_command(os_name, address)
     result = runner.run(argv)
     excerpt = (result.stdout or result.stderr or "").strip().splitlines()

@@ -1,8 +1,8 @@
-"""Run the real topology viewer script under Node with a minimal DOM mock.
+"""Run the real viewer scripts under Node with a minimal DOM mock.
 
-The harness executes the inline JavaScript from ``web/topology_viewer.html``
-against ``examples/sample_topology.json``. It needs Node.js; without it the
-tests are skipped. No browser or network is used.
+The harnesses execute the inline JavaScript from ``web/topology_viewer.html``
+and ``site/app.js`` against ``examples/sample_topology.json``. They need
+Node.js; without it the tests are skipped. No browser or network is used.
 """
 
 from __future__ import annotations
@@ -17,8 +17,12 @@ import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
 VIEWER = ROOT / "web" / "topology_viewer.html"
+SITE_APP = ROOT / "site" / "app.js"
 SAMPLE = ROOT / "examples" / "sample_topology.json"
-HARNESS = Path(__file__).resolve().parent / "viewer_harness.js"
+HERE = Path(__file__).resolve().parent
+DOM_MOCK = HERE / "dom_mock.js"
+VIEWER_HARNESS = HERE / "viewer_harness.js"
+SITE_HARNESS = HERE / "site_harness.js"
 
 EXPECTED_CHECKS = [
     "loads sample",
@@ -44,6 +48,17 @@ EXPECTED_CHECKS = [
     "selects node and renders details",
 ]
 
+SITE_CHECKS = [
+    "site loads sample",
+    "site restores canvas_position",
+    "site rejects node without id",
+    "site rejects duplicate node id",
+    "site skips links with unknown endpoints",
+    "site drags node with grid snapping",
+    "site selects node and renders details",
+    "site exports topology with canvas_position",
+]
+
 
 def _viewer_script() -> str:
     html = VIEWER.read_text(encoding="utf-8")
@@ -52,17 +67,26 @@ def _viewer_script() -> str:
     return scripts[-1]
 
 
-@pytest.fixture(scope="module")
-def viewer_results(tmp_path_factory):
+def _node() -> str:
     node = shutil.which("node")
     if not node:
         pytest.skip("node is not installed")
-    sample = json.loads(SAMPLE.read_text(encoding="utf-8"))
-    template = HARNESS.read_text(encoding="utf-8")
-    source = template.replace("__SAMPLE_JSON__", json.dumps(sample)).replace(
-        "__VIEWER_SCRIPT__", _viewer_script()
+    return node
+
+
+def _run(tmp_path_factory, script: str, harness: Path) -> dict[str, str]:
+    node = _node()
+    sample = SAMPLE.read_text(encoding="utf-8")
+    source = (
+        DOM_MOCK.read_text(encoding="utf-8")
+        + "\nconst SAMPLE = "
+        + sample
+        + ";\n"
+        + script
+        + "\n"
+        + harness.read_text(encoding="utf-8")
     )
-    path = tmp_path_factory.mktemp("viewer") / "harness.js"
+    path = tmp_path_factory.mktemp("js") / (harness.stem + ".js")
     path.write_text(source, encoding="utf-8")
     result = subprocess.run(
         [node, str(path)],
@@ -76,10 +100,29 @@ def viewer_results(tmp_path_factory):
     return json.loads(result.stdout)
 
 
+@pytest.fixture(scope="module")
+def viewer_results(tmp_path_factory):
+    return _run(tmp_path_factory, _viewer_script(), VIEWER_HARNESS)
+
+
+@pytest.fixture(scope="module")
+def site_results(tmp_path_factory):
+    return _run(tmp_path_factory, SITE_APP.read_text(encoding="utf-8"), SITE_HARNESS)
+
+
 @pytest.mark.parametrize("name", EXPECTED_CHECKS)
 def test_viewer_behaviour(name, viewer_results):
     assert viewer_results[name] == "pass"
 
 
+@pytest.mark.parametrize("name", SITE_CHECKS)
+def test_site_behaviour(name, site_results):
+    assert site_results[name] == "pass"
+
+
 def test_viewer_harness_covers_every_expected_check(viewer_results):
     assert set(viewer_results) == set(EXPECTED_CHECKS)
+
+
+def test_site_harness_covers_every_expected_check(site_results):
+    assert set(site_results) == set(SITE_CHECKS)

@@ -150,6 +150,45 @@ def test_reachability_skips_local_node_and_deduplicates_addresses():
     assert len([c for c in runner.calls if c[0] == "ping"]) == 1
 
 
+def test_ping_rejects_non_ipv4_argument_injection():
+    runner = FakeRunner(
+        {"ping -c 1 -W 1 --help": CommandResult(stdout="usage: ping", returncode=0)}
+    )
+    result = ping_address(runner, "--help", "linux")
+    assert result["reachable"] is False
+    assert "not an IPv4 address" in result["output_excerpt"]
+    assert runner.calls == []
+
+
+def test_validation_skips_probe_for_malformed_address():
+    graph = {
+        "schema_version": "1.0",
+        "nodes": [
+            {
+                "id": "node_bad",
+                "label": "bad",
+                "role": "host",
+                "addresses": ["-f"],
+                "mac": None,
+                "evidence": [],
+                "vendor_hint": {},
+                "confidence": {"score": 0.7, "level": "medium", "reasons": []},
+                "pt_mapping": {"device_type": "pc", "pt_model": "PC-PT"},
+            }
+        ],
+        "links": [],
+        "source": {"host": {}, "interfaces": [], "routes": [], "traces": [], "trace_hops": []},
+        "warnings": [],
+    }
+    runner = FakeRunner({})
+    report = validate_topology(graph, runner=runner, platform_token="linux")
+    assert runner.calls == []
+    assert any(
+        item["kind"] == "reachability_failed" and "not an IPv4 address" in item["detail"]
+        for item in report.discrepancies
+    )
+
+
 def test_ping_macos_uses_millisecond_timeout():
     from tracetopt.validation import _ping_command
 

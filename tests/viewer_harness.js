@@ -1,112 +1,5 @@
-// Minimal DOM mock so the real web/topology_viewer.html script can run in Node.
-// The Python test fills in the sample topology and the extracted viewer script.
-
-class FakeElement {
-  constructor(tagName) {
-    this.tagName = tagName;
-    this.children = [];
-    this.attributes = {};
-    this.style = {};
-    this.listeners = {};
-    this._textContent = "";
-    this._innerHTML = "";
-    this.className = "";
-    this.id = "";
-    this.type = "";
-    this.value = "";
-    this.parent = null;
-  }
-  setAttribute(name, value) { this.attributes[name] = String(value); }
-  getAttribute(name) {
-    return Object.prototype.hasOwnProperty.call(this.attributes, name) ? this.attributes[name] : null;
-  }
-  appendChild(child) { this.children.push(child); child.parent = this; return child; }
-  removeChild(child) {
-    const index = this.children.indexOf(child);
-    if (index >= 0) this.children.splice(index, 1);
-    child.parent = null;
-  }
-  get firstChild() { return this.children.length ? this.children[0] : null; }
-  remove() { if (this.parent) this.parent.removeChild(this); }
-  addEventListener(type, handler) { (this.listeners[type] = this.listeners[type] || []).push(handler); }
-  dispatch(type, event) {
-    const payload = Object.assign(
-      { preventDefault() {}, stopPropagation() {}, button: 0, pointerId: 1, clientX: 0, clientY: 0 },
-      event || {}
-    );
-    (this.listeners[type] || []).forEach(handler => handler(payload));
-  }
-  setPointerCapture() {}
-  releasePointerCapture() {}
-  select() {}
-  click() { this.dispatch("click"); }
-  querySelector(selector) {
-    const found = [];
-    const walk = element => {
-      for (const child of element.children) {
-        if (child.tagName === selector) found.push(child);
-        walk(child);
-      }
-    };
-    walk(this);
-    return found.length ? found[0] : null;
-  }
-  get textContent() { return this._textContent; }
-  set textContent(value) { this._textContent = String(value); }
-  get innerHTML() { return this._innerHTML; }
-  set innerHTML(value) { this._innerHTML = String(value); this.children = []; }
-}
-
-const elements = {};
-function elementFor(id) {
-  if (!elements[id]) {
-    const element = new FakeElement("div");
-    element.id = id;
-    elements[id] = element;
-  }
-  return elements[id];
-}
-["svg", "links", "nodes", "status", "detailBody", "search",
- "fileTopology", "fileIos", "btnExport", "btnFit"].forEach(elementFor);
-elements.svg.tagName = "svg";
-elements.svg.createSVGPoint = function () {
-  return {
-    x: 0,
-    y: 0,
-    matrixTransform(matrix) {
-      return { x: this.x * matrix.a + matrix.e, y: this.y * matrix.d + matrix.f };
-    }
-  };
-};
-elements.svg.getScreenCTM = function () {
-  return { a: 1, d: 1, e: 0, f: 0, inverse() { return this; } };
-};
-
-globalThis.window = globalThis;
-globalThis.location = { protocol: "file:" };
-globalThis.navigator = {};
-globalThis.document = {
-  body: new FakeElement("body"),
-  getElementById: elementFor,
-  createElement: tag => new FakeElement(tag),
-  createElementNS: (_namespace, tag) => new FakeElement(tag),
-  querySelectorAll: selector => {
-    if (selector === "#nodes .node") {
-      return elements.nodes.children.filter(
-        child => (child.getAttribute("class") || "").split(" ").includes("node")
-      );
-    }
-    return [];
-  },
-  execCommand: () => true
-};
-globalThis.fetch = () => Promise.reject(new Error("no network in harness"));
-globalThis.URL.createObjectURL = () => "blob:harness";
-globalThis.URL.revokeObjectURL = () => {};
-
-const SAMPLE = __SAMPLE_JSON__;
-
-__VIEWER_SCRIPT__
+// Viewer scenarios. The Python test prepends tests/dom_mock.js, the sample
+// topology, and the script extracted from web/topology_viewer.html.
 
 const results = {};
 function check(name, scenario) {
@@ -117,8 +10,6 @@ function check(name, scenario) {
     results[name] = "fail: " + (error && error.message ? error.message : String(error));
   }
 }
-function assert(condition, message) { if (!condition) throw new Error(message); }
-function clone(value) { return JSON.parse(JSON.stringify(value)); }
 function status() { return elements.status.textContent; }
 function nodeGroups() {
   return elements.nodes.children.filter(child => child.getAttribute("class") === "node");

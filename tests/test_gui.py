@@ -136,6 +136,22 @@ def test_execute_options_reports_validation_errors(tmp_path):
     assert "Error:" in log
 
 
+def test_execute_options_survives_string_systemexit(tmp_path, monkeypatch):
+    from tracetopt import cli
+
+    def raise_exit(argv):
+        raise SystemExit("fatal message")
+
+    monkeypatch.setattr(cli, "main", raise_exit)
+    topology = tmp_path / "topology.json"
+    topology.write_text("{}", encoding="utf-8")
+    code, log = execute_options(
+        RunOptions(topology=str(topology), out_dir=str(tmp_path / "out"), exporters=["manifest"])
+    )
+    assert code == 1
+    assert "fatal message" in log
+
+
 def test_window_lists_registered_exporters():
     root = _root_or_skip()
     try:

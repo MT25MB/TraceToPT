@@ -188,7 +188,11 @@ def execute_options(
             with contextlib.redirect_stdout(buffer), contextlib.redirect_stderr(buffer):
                 code = int(cli_main(argv))
         except SystemExit as exc:
-            code = int(exc.code or 0)
+            if isinstance(exc.code, int):
+                code = exc.code
+            else:
+                code = 1
+                buffer.write(f"{exc.code or 'command exited'}\n")
         except Exception as exc:  # noqa: BLE001 - keep the window alive
             code = 1
             buffer.write(f"{type(exc).__name__}: {exc}\n")

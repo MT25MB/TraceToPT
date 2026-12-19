@@ -26,11 +26,22 @@
 
   function initialPositions() {
     const groups = {};
+    const positions = {};
     state.nodes.forEach(function (node) {
+      const saved = node.canvas_position || {};
+      const x = Number(saved.x);
+      const y = Number(saved.y);
+      if (Number.isFinite(x) && Number.isFinite(y)) {
+        positions[String(node.id)] = {
+          x: Math.round(x / GRID) * GRID,
+          y: Math.round(y / GRID) * GRID,
+          tier: tier(node.role)
+        };
+        return;
+      }
       const key = tier(node.role);
       (groups[key] = groups[key] || []).push(String(node.id));
     });
-    const positions = {};
     Object.keys(groups).forEach(function (key) {
       const ids = groups[key].sort();
       const level = Number(key);
@@ -299,18 +310,36 @@
 
   function load(graph) {
     if (!graph || !Array.isArray(graph.nodes)) {
-      status.textContent = "Sample file has no nodes array";
+      status.textContent = "Invalid topology: missing nodes array";
       return;
+    }
+    const seen = new Set();
+    for (let index = 0; index < graph.nodes.length; index += 1) {
+      const id = graph.nodes[index] && graph.nodes[index].id;
+      if (typeof id !== "string" || !id.trim()) {
+        status.textContent = "Invalid topology: nodes[" + index + "] has no string id";
+        return;
+      }
+      if (seen.has(id)) {
+        status.textContent = "Invalid topology: duplicate node id '" + id + "'";
+        return;
+      }
+      seen.add(id);
     }
     state.graph = graph;
     state.nodes = graph.nodes.slice();
-    state.links = (graph.links || []).slice();
+    const allLinks = Array.isArray(graph.links) ? graph.links : [];
+    state.links = allLinks.filter(function (link) {
+      return link && seen.has(link.source) && seen.has(link.target);
+    });
+    const skipped = allLinks.length - state.links.length;
     state.positions = initialPositions();
     state.selected = null;
     fitView();
     drawLinks();
     drawNodes();
-    status.textContent = "Loaded " + state.nodes.length + " nodes · " + state.links.length + " links";
+    status.textContent = "Loaded " + state.nodes.length + " nodes · " + state.links.length + " links" +
+      (skipped ? " · " + skipped + " link(s) skipped: unknown endpoint" : "");
   }
 
   const config = window.TraceToPTSite || {};

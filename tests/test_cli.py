@@ -131,6 +131,32 @@ def test_cli_refine_sample_fixture_uses_rules(tmp_path):
     assert (out_dir / "refinement_report.md").exists()
 
 
+def test_cli_missing_input_file_reports_clean_error(tmp_path, capsys):
+    code = main(
+        [
+            "export",
+            "--topology",
+            str(tmp_path / "missing.json"),
+            "--out-dir",
+            str(tmp_path / "out"),
+        ]
+    )
+    captured = capsys.readouterr()
+    assert code == 2
+    assert "not found" in captured.err
+    assert "Traceback" not in captured.err
+
+
+def test_cli_invalid_json_reports_clean_error(tmp_path, capsys):
+    path = tmp_path / "broken.json"
+    path.write_text("{not json", encoding="utf-8")
+    code = main(["ios", "--topology", str(path), "--out-dir", str(tmp_path / "out")])
+    captured = capsys.readouterr()
+    assert code == 2
+    assert "invalid JSON" in captured.err
+    assert "Traceback" not in captured.err
+
+
 def test_cli_ios_rejects_path_traversal_node_id(tmp_path, capsys):
     topology = {
         "schema_version": "1.0",

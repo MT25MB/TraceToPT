@@ -145,6 +145,16 @@ def test_parse_traceroute_records_unnumbered_hops():
     assert hops[3].rtt_ms == 12.3
 
 
+def test_trace_one_rejects_option_like_target():
+    runner = FakeRunner(
+        {"traceroute -n -w 1 -q 1 -m 8 --help": CommandResult(stdout="usage")}
+    )
+    result = trace_one(runner, "--help", platform_token="linux")
+    assert result.hops == []
+    assert result.error
+    assert runner.calls == []
+
+
 def test_trace_one_reports_command_failure():
     runner = FakeRunner()
     result = trace_one(runner, "192.0.2.1", platform_token="linux")
